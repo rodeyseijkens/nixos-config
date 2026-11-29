@@ -18,9 +18,13 @@ QtObject {
   property string _panel: ""
   property Item _target: null
 
-  function sync() {
+  function release() {
     if (anchor._panel !== "" && anchor._target)
       OverlayPanels.unregisterAnchor(anchor._panel, anchor._target)
+  }
+
+  function sync() {
+    release()
     anchor._panel = anchor.panel
     anchor._target = anchor.target
     if (anchor._panel !== "" && anchor._target)
@@ -30,8 +34,5 @@ QtObject {
   onPanelChanged: sync()
   onTargetChanged: sync()
   Component.onCompleted: sync()
-  Component.onDestruction: {
-    if (anchor._panel !== "" && anchor._target)
-      OverlayPanels.unregisterAnchor(anchor._panel, anchor._target)
-  }
+  Component.onDestruction: release()
 }
