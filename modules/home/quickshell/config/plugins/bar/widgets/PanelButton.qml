@@ -7,6 +7,7 @@ import "../../../services"
 
 Item {
   id: root
+  PanelAnchor { panel: root.panel; target: root }
   required property var barScreen
   property string panel: ""
   property string glyph: ""

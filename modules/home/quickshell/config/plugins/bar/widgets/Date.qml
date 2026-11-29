@@ -6,6 +6,7 @@ import "../../../services"
 // Date: today's date in the bar. Clicking it opens the calendar panel.
 Text {
   id: root
+  PanelAnchor { panel: "calendar"; target: root }
   SystemClock {
     id: clock
     precision: SystemClock.Minutes
