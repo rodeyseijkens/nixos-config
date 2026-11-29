@@ -791,11 +791,12 @@ Singleton {
     var senderPid = Number(row.senderPid || 0);
     if (senderPid > 0) {
       // Which window that pid owns is only known by asking Hyprland; the
-      // answer comes back in focusSenderWindow().
-      senderWindowLookup.running = false;
+      // answer comes back in focusSenderWindow(). The client list doesn't
+      // depend on who asked, so a lookup already running answers for the
+      // latest activation instead of being cut short and restarted.
       senderWindowLookup.key = key;
       senderWindowLookup.pid = senderPid;
-      senderWindowLookup.running = true;
+      if (!senderWindowLookup.running) senderWindowLookup.running = true;
       return;
     }
     activateBySender(key);
