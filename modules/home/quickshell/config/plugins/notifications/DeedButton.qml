@@ -17,13 +17,15 @@ Item {
   property real rule: 1
   property color ruleColor: "transparent"
   property bool leftRule: false
+  // The panel's keyboard cursor rests on this button.
+  property bool hasCursor: false
 
   // Matched on the value: a card with two codes has two Copy buttons.
   readonly property bool taken: toast && deed.kind === "code" && toast.copiedCode === String(deed.value)
 
   // The deck's hover region sits above every card, so hover is worked out
   // from the pointer position the deck hands down.
-  readonly property bool hot: toast ? toast.pointerOver(button) : false
+  readonly property bool hot: hasCursor || (toast ? toast.pointerOver(button) : false)
 
   // A tick rather than a past-tense verb, so the width does not change.
   readonly property string labelText: taken ? "\u{f012c}" : String(deed.label || "")

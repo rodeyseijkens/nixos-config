@@ -24,6 +24,7 @@ Item {
   property bool paused: false
   property bool hovered: false
   property bool selected: false              // the keyboard's card
+  property int deedCursor: -1                // keyboard cursor in its buttons (or snooze menu); -1 is the card
   property double now: Date.now()
   property real cardWidth: Style.space(380)
   property var actions: []                   // what the sender put on the wire
@@ -716,6 +717,7 @@ Item {
             deed: modelData
             toast: card
             hint: card.selected && index < 9 ? String(index + 1) : ""
+            hasCursor: card.selected && deedArea.mode === "row" && card.deedCursor === index
             rule: deedArea.rule
             ruleColor: deedArea.ruleColor
             leftRule: slot > 0
@@ -788,8 +790,10 @@ Item {
 
           Button {
             required property var modelData
+            required property int index
             width: parent.width
             text: modelData.label
+            hasCursor: card.selected && card.snoozeMenuOpen && card.deedCursor === index
             leftAlign: true
             bordered: true
             fontSize: Style.font.bodySmall
