@@ -799,10 +799,14 @@ Singleton {
       if (!senderWindowLookup.running) senderWindowLookup.running = true;
       return;
     }
+    // This activation is the latest; a lookup still running for an earlier
+    // one must not pull focus back when it answers.
+    senderWindowLookup.key = "";
     activateBySender(key);
   }
 
   function focusSenderWindow(key, pid, clientsJson): void {
+    if (key === "") return;
     var clients = [];
     try { clients = JSON.parse(clientsJson); } catch (e) {}
     var window = clients.find(function(client) { return client.pid === pid; });
