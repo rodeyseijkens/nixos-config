@@ -35,5 +35,13 @@
       enableXdgAutostart = true;
       variables = ["--all"];
     };
+
+    # Loader written by programs.hyprmasq (modules/core/wayland.nix).
+    extraLuaFiles."hyprmasq" = {
+      content = ''
+        dofile("/etc/xdg/hypr/hyprmasq_plugin.lua")
+      '';
+      autoLoad = true;
+    };
   };
 }

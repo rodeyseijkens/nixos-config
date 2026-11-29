@@ -34,6 +34,10 @@
       inputs.nixpkgs.follows = "hyprland/nixpkgs";
     };
 
+    # Background computer use for agents (hyprctl hyprmasq, hyprmasq-input).
+    # No follows: the plugin must stay on the Hyprland build it pins and tests.
+    hyprmasq.url = "github:nyrda/hyprmasq";
+
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
