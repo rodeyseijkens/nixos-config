@@ -10,11 +10,8 @@ import "."
 // Active notifications, quiet controls and config-backed preferences. Closed
 // notifications are discarded; there is no Recent or History view.
 //
-// Keyboard: the panel takes keys as it opens (SUPER+N). ↑↓/jk move between
-// the header, cards and snoozed sources; ←→/hl step through a card's buttons;
-// Enter does what a click would; Backspace/Delete dismisses; 1–9 runs a card's
-// numbered button; s opens its snooze menu; Alt+C clears all, Alt+D toggles Do
-// Not Disturb, Alt+S shows settings; Esc closes.
+// Keyboard: the panel takes keys as it opens (SUPER+N); the bindings are
+// listed for the user in the settings view's KEYBOARD section.
 Item {
   id: root
 
@@ -133,7 +130,11 @@ Item {
     Qt.callLater(function() { keys.forceActiveFocus() })
   }
 
-  onShowSettingsChanged: cursor.select("header", headerControls.indexOf("settings"))
+  // Deferred: `stops` must have switched layouts before the cursor lands, or
+  // it clamps against the old header and can rest on "clear".
+  onShowSettingsChanged: Qt.callLater(function() {
+    cursor.select("header", root.headerControls.indexOf("settings"))
+  })
 
   function runHeader(control) {
     if (control === "clear") NotificationService.clear()
@@ -170,16 +171,15 @@ Item {
       if (item.snoozeMenuOpen) {
         var choice = col >= 0 ? item.snoozeChoices[col] : null
         item.snoozeMenuOpen = false
-        cursor.cursorCol = -1
+        cursor.setCol(-1)
         if (choice) item.snoozeRequested(choice.value)
         return
       }
       if (col >= 0) { item.doDeed(item.allDeeds[col]); return }
       // Same as a click: a closed stack opens first, anything else is
-      // activated, which takes you to its window, so the panel steps aside.
+      // activated (focusing its window ends the panel's focus grab).
       if (!item.expanded && item.deckFront && item.groupCount > 1) { item.groupToggled(); return }
       item.activated()
-      OverlayPanels.close()
       return
     }
     if (stop.kind === "snooze") { NotificationService.unsnoozeSource(stop.key); return }
@@ -205,7 +205,7 @@ Item {
     var item = cardItem(cursor.current)
     if (!item) return
     item.snoozeMenuOpen = !item.snoozeMenuOpen
-    cursor.cursorCol = item.snoozeMenuOpen ? 0 : -1
+    cursor.setCol(item.snoozeMenuOpen ? 0 : -1)
   }
 
   function backOut() {
@@ -217,9 +217,9 @@ Item {
   function handleText(t, modifiers) {
     var key = t.toLowerCase()
     if (modifiers & Qt.AltModifier) {
-      if (key === "c") NotificationService.clear()
-      else if (key === "d") NotificationService.toggleDnd()
-      else if (key === "s") root.showSettings = !root.showSettings
+      if (key === "c") runHeader("clear")
+      else if (key === "d") runHeader("dnd")
+      else if (key === "s") runHeader("settings")
       return
     }
     if (modifiers & (Qt.ControlModifier | Qt.MetaModifier)) return
@@ -293,19 +293,19 @@ Item {
               anchors.verticalCenter: parent.verticalCenter
               visible: !root.showSettings && NotificationService.toastRows.length > 0
               iconText: "\u{f0187}"
-              tooltipText: "Clear all notifications (Alt+C)"
+              tooltipText: "Clear all notifications"
               hasCursor: cursor.at("header", root.headerControls.indexOf("clear"))
               foreground: Colors.base05
-              onClicked: NotificationService.clear()
+              onClicked: root.runHeader("clear")
             }
 
             PanelActionButton {
               anchors.verticalCenter: parent.verticalCenter
               iconText: root.showSettings ? "\u{f0141}" : "\u{f0493}"
-              tooltipText: root.showSettings ? "Done" : "Notification settings (Alt+S)"
+              tooltipText: root.showSettings ? "Done" : "Notification settings"
               hasCursor: cursor.at("header", root.headerControls.indexOf("settings"))
               foreground: Colors.base05
-              onClicked: root.showSettings = !root.showSettings
+              onClicked: root.runHeader("settings")
             }
 
             ToggleSwitch {
@@ -314,7 +314,7 @@ Item {
               // On means notifications come through; off is Do Not Disturb.
               checked: !NotificationService.dnd
               hasCursor: cursor.at("header", root.headerControls.indexOf("dnd"))
-              onToggled: NotificationService.toggleDnd()
+              onToggled: root.runHeader("dnd")
             }
           }
         }
@@ -349,7 +349,7 @@ Item {
             id: countdown
             hasCursor: cursor.at("set:countdown")
             checked: NotificationService.option("showCountdown")
-            onToggled: NotificationService.updateSettings({ showCountdown: !NotificationService.option("showCountdown") })
+            onToggled: root.adjustSetting("set:countdown", 1)
           }
         }
 
@@ -370,11 +370,7 @@ Item {
             text: NotificationService.option("sensitiveFilter")
             hasCursor: cursor.at("set:sensitive")
             bordered: true
-            onClicked: {
-              var values = ["off", "mask", "redact"]
-              var at = values.indexOf(NotificationService.option("sensitiveFilter"))
-              NotificationService.updateSettings({ sensitiveFilter: values[(at + 1) % values.length] })
-            }
+            onClicked: root.adjustSetting("set:sensitive", 1)
           }
         }
 
@@ -394,7 +390,7 @@ Item {
             id: shareOffer
             hasCursor: cursor.at("set:shareOffer")
             checked: NotificationService.option("offerSnoozeWhenSharing")
-            onToggled: NotificationService.updateSettings({ offerSnoozeWhenSharing: !NotificationService.option("offerSnoozeWhenSharing") })
+            onToggled: root.adjustSetting("set:shareOffer", 1)
           }
         }
 
@@ -410,7 +406,8 @@ Item {
             { keys: "↑↓  j k", what: "Move between cards" },
             { keys: "←→  h l", what: "Step through a card's buttons" },
             { keys: "Enter", what: "Open, or press the highlighted button" },
-            { keys: "⌫  Del", what: "Dismiss the highlighted card" },
+            { keys: "⌫  Del  x", what: "Dismiss the highlighted card" },
+            { keys: "Home End g G", what: "Jump to the top or bottom" },
             { keys: "1–9", what: "Press a card's numbered button" },
             { keys: "s", what: "Snooze menu for the highlighted card" },
             { keys: "Alt+C", what: "Clear all notifications" },
@@ -424,7 +421,7 @@ Item {
             spacing: Style.spacing.sm
             Text {
               id: keyLabel
-              width: Style.space(84)
+              width: Style.space(104)
               text: modelData.keys
               textFormat: Text.PlainText
               color: Commons.Color.accent
