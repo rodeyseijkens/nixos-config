@@ -171,11 +171,13 @@ Item {
       if (item.snoozeMenuOpen) {
         var choice = col >= 0 ? item.snoozeChoices[col] : null
         item.snoozeMenuOpen = false
-        cursor.setCol(-1)
         if (choice) item.snoozeRequested(choice.value)
         return
       }
-      if (col >= 0) { item.doDeed(item.allDeeds[col]); return }
+      if (col >= 0) {
+        if (item.allDeeds[col]) item.doDeed(item.allDeeds[col])
+        return
+      }
       // Same as a click: a closed stack opens first, anything else is
       // activated (focusing its window ends the panel's focus grab).
       if (!item.expanded && item.deckFront && item.groupCount > 1) { item.groupToggled(); return }
@@ -205,7 +207,6 @@ Item {
     var item = cardItem(cursor.current)
     if (!item) return
     item.snoozeMenuOpen = !item.snoozeMenuOpen
-    cursor.setCol(item.snoozeMenuOpen ? 0 : -1)
   }
 
   function backOut() {
@@ -541,6 +542,9 @@ Item {
             deedCursor: selected ? cursor.cursorCol : -1
             // The reply field took the keys; give them back when it closes.
             onReplyOpenChanged: if (!replyOpen) root.focusKeys()
+            // The menu swaps this row's columns (buttons <-> snooze choices),
+            // by key or by pointer; re-home the cursor either way.
+            onSnoozeMenuOpenChanged: if (selected) cursor.setCol(snoozeMenuOpen ? 0 : -1)
             cardWidth: ListView.view ? ListView.view.width : Style.space(300)
             place: ({ y: 0, scale: 1, opacity: 1, z: 1, front: true, hidden: false, height: 0 })
             scene: null
