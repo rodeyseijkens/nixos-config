@@ -6,6 +6,7 @@ import "../../../services"
 // Clock: the bar's time of day. Clicking it opens the world clock panel.
 Text {
   id: root
+  PanelAnchor { panel: "elsewhen"; target: root }
   SystemClock {
     id: clock
     precision: SystemClock.Minutes

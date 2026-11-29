@@ -16,6 +16,34 @@ Singleton {
   readonly property string screenName: _screenName
   readonly property real anchorX: _anchorX
 
+  // Bar widgets each panel hangs from, by panel name (see PanelAnchor.qml).
+  // A panel opened without an anchor (keybind, IPC) uses the one on its screen.
+  property var _anchors: ({})
+
+  function registerAnchor(name: string, item): void {
+    var list = (root._anchors[name] || []).filter(function(i) { return i && i !== item; });
+    list.push(item);
+    root._anchors[name] = list;
+  }
+
+  function unregisterAnchor(name: string, item): void {
+    if (!root._anchors[name]) return;
+    root._anchors[name] = root._anchors[name].filter(function(i) { return i && i !== item; });
+  }
+
+  function _anchorXFor(name: string, screenName: string, anchorX: var): real {
+    if (anchorX !== undefined && anchorX !== null && anchorX >= 0)
+      return anchorX;
+    var list = root._anchors[name] || [];
+    for (var i = 0; i < list.length; i++) {
+      if (!list[i] || !list[i].visible) continue;
+      var context = root.contextFrom(list[i]);
+      if (context.screenName === screenName && context.anchorX >= 0)
+        return context.anchorX;
+    }
+    return -1;
+  }
+
   function _resolveScreen(name: var): string {
     if (name !== undefined && name !== null && name !== "")
       return name;
@@ -52,11 +80,12 @@ Singleton {
   }
 
   // anchorX is the screen x of the widget that opened the panel, so the
-  // popup can sit above it. Omit it for keyboard/API callers; -1 centres
-  // the popup with the placement's own margins.
+  // popup can sit above it. Keyboard/API callers omit it and get the panel's
+  // registered bar widget on that screen; with none, -1 centres the popup
+  // with the placement's own margins.
   function open(name: string, screenName: var, anchorX: real): void {
     root._screenName = root._resolveScreen(screenName);
-    root._anchorX = anchorX === undefined || anchorX === null ? -1 : anchorX;
+    root._anchorX = root._anchorXFor(name, root._screenName, anchorX);
     root._active = name;
   }
 
@@ -68,7 +97,7 @@ Singleton {
       root._anchorX = -1;
     } else {
       root._screenName = s;
-      root._anchorX = anchorX === undefined || anchorX === null ? -1 : anchorX;
+      root._anchorX = root._anchorXFor(name, s, anchorX);
       root._active = name;
     }
   }

@@ -6,6 +6,7 @@ import "../../../services"
 
 Text {
   id: root
+  PanelAnchor { panel: "audio"; target: root }
   Layout.rightMargin: 10
   text: "<font color='" + Colors.base0B + "'>" + Audio.icon + "</font> " + Audio.percent + "%"
   textFormat: Text.RichText

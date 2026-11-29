@@ -7,6 +7,7 @@ import "../../../"
 
 Text {
   id: root
+  PanelAnchor { panel: "notifications"; target: root }
   Layout.rightMargin: 5
   Layout.leftMargin: 10
   Layout.minimumWidth: 30

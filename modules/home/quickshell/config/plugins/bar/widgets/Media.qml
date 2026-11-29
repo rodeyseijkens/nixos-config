@@ -10,6 +10,7 @@ import "../../../services"
 // panel has that. Both icons hide while nothing is playing.
 Row {
   id: root
+  PanelAnchor { panel: "media"; target: root }
   spacing: 6
   readonly property var players: Mpris.players && Mpris.players.values ? Mpris.players.values : []
   readonly property var player: {

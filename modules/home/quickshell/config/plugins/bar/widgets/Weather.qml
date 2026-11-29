@@ -5,6 +5,7 @@ import "../../../services"
 
 Item {
   id: root
+  PanelAnchor { panel: "weather"; target: root }
   readonly property string tempValue: WeatherService.temperature
 
   implicitWidth: content.implicitWidth
