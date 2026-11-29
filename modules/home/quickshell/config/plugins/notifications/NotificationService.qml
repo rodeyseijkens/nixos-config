@@ -790,12 +790,31 @@ Singleton {
     if (!row) return;
     var senderPid = Number(row.senderPid || 0);
     if (senderPid > 0) {
-      var active = Quickshell.toplevels.values.find(function(window) { return window.pid === senderPid; });
-      if (active) {
-        Hyprland.dispatch("focuswindow pid:" + senderPid);
-        return;
-      }
+      // Which window that pid owns is only known by asking Hyprland; the
+      // answer comes back in focusSenderWindow().
+      senderWindowLookup.running = false;
+      senderWindowLookup.key = key;
+      senderWindowLookup.pid = senderPid;
+      senderWindowLookup.running = true;
+      return;
     }
+    activateBySender(key);
+  }
+
+  function focusSenderWindow(key, pid, clientsJson): void {
+    var clients = [];
+    try { clients = JSON.parse(clientsJson); } catch (e) {}
+    var window = clients.find(function(client) { return client.pid === pid; });
+    if (window) {
+      Hyprland.dispatch('hl.dsp.focus({ window = "address:' + window.address + '" })');
+      return;
+    }
+    activateBySender(key);
+  }
+
+  function activateBySender(key): void {
+    var row = rowFor(key);
+    if (!row) return;
     if (invokeAction(key, "default")) return;
     var link = String(row.link || "");
     if (!link && row.source) {
@@ -929,6 +948,17 @@ Singleton {
   }
 
   Component.onCompleted: storePrepare.running = true
+
+  // The sender's windows, for activate(): Hyprland's clients carry their pid.
+  Process {
+    id: senderWindowLookup
+    property string key: ""
+    property int pid: 0
+    command: ["hyprctl", "-j", "clients"]
+    stdout: StdioCollector {
+      onStreamFinished: service.focusSenderWindow(senderWindowLookup.key, senderWindowLookup.pid, text)
+    }
+  }
 
   // --------------------------------------------------------------- server
   NotificationServer {
