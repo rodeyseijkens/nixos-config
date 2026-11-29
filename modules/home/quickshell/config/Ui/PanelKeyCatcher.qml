@@ -30,6 +30,11 @@ import QtQuick
 //
 // blocked: when true, ALL keys are forwarded to descendants without
 // triggering signals.
+//
+// The letter keys (hjkl, x, g/G) only navigate when no Ctrl/Alt/Super is held,
+// so Alt+<letter> reaches textKey as a chord the panel can bind. For a panel
+// whose cursor model lives in data rather than in panel state, pair this with
+// PanelCursor (see Ui/PanelCursor.qml).
 Item {
   id: root
 
@@ -40,6 +45,10 @@ Item {
   // And Ctrl+Left/Right (or Ctrl+h/l) sideways, for a panel that arranges in
   // two dimensions, like the display panel's layout map.
   property bool reorderableSideways: false
+  // Backspace also asks to delete. Off by default: some panels' delete is
+  // destructive enough (forgetting a Bluetooth device) that a stray Backspace
+  // should not reach it.
+  property bool backspaceDeletes: false
 
   signal moveRequested(int dx, int dy)
   signal reorderRequested(int dy)
@@ -49,6 +58,8 @@ Item {
   signal closeRequested()
   signal deleteRequested()
   signal tabRequested(int direction)
+  // Home/End or g/G: to the first (-1) or last (1) item.
+  signal jumpRequested(int direction)
   // The held modifiers ride along, so a panel can tell Alt+T from T.
   signal textKey(string text, int modifiers)
 
@@ -80,15 +91,24 @@ Item {
         reorderSidewaysRequested(forward ? 1 : -1); event.accepted = true; return
       }
     }
-    if (event.key === Qt.Key_Down || event.text === "j") {
+    // Letters navigate bare only; with a modifier they are chords for textKey.
+    var bare = !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+    var letter = bare ? event.text : ""
+    if (event.key === Qt.Key_Home || letter === "g") {
+      jumpRequested(-1); event.accepted = true; return
+    }
+    if (event.key === Qt.Key_End || letter === "G") {
+      jumpRequested(1); event.accepted = true; return
+    }
+    if (event.key === Qt.Key_Down || letter === "j") {
       moveRequested(0, 1); event.accepted = true; return
     }
-    if (event.key === Qt.Key_Up || event.text === "k") {
+    if (event.key === Qt.Key_Up || letter === "k") {
       moveRequested(0, -1); event.accepted = true; return
     }
     // In a mirrored (right-to-left) panel, Left moves forward along a row.
-    var right = event.key === Qt.Key_Right || event.text === "l"
-    var left = event.key === Qt.Key_Left || event.text === "h"
+    var right = event.key === Qt.Key_Right || letter === "l"
+    var left = event.key === Qt.Key_Left || letter === "h"
     if (LayoutMirroring.enabled ? left : right) {
       moveRequested(1, 0); event.accepted = true; return
     }
@@ -102,7 +122,8 @@ Item {
     if (event.key === Qt.Key_Space) {
       activateRequested(); event.accepted = true; return
     }
-    if (event.key === Qt.Key_Delete || event.text === "x" || event.text === "X") {
+    if (event.key === Qt.Key_Delete || letter === "x" || letter === "X"
+        || (backspaceDeletes && event.key === Qt.Key_Backspace)) {
       deleteRequested(); event.accepted = true; return
     }
     if (event.text && event.text.length === 1) {
