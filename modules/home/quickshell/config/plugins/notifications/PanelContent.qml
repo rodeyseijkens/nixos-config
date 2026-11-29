@@ -4,10 +4,17 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "../../"
+import "../../services"
 import "."
 
 // Active notifications, quiet controls and config-backed preferences. Closed
 // notifications are discarded; there is no Recent or History view.
+//
+// Keyboard: the panel takes keys as it opens (SUPER+N). ↑↓/jk move between
+// the header, cards and snoozed sources; ←→/hl step through a card's buttons;
+// Enter does what a click would; Backspace/Delete dismisses; 1–9 runs a card's
+// numbered button; s opens its snooze menu; Alt+C clears all, Alt+D toggles Do
+// Not Disturb, Alt+S shows settings; Esc closes.
 Item {
   id: root
 
@@ -62,6 +69,179 @@ Item {
     return rest ? hours + "h " + rest + "m" : hours + "h"
   }
 
+  // ------------------------------------------------------------ keyboard --
+  // Everything the cursor can rest on, top to bottom (see Ui/PanelCursor.qml).
+  readonly property var headerControls: showSettings ? ["settings"]
+    : NotificationService.toastRows.length > 0 ? ["clear", "settings", "dnd"] : ["settings", "dnd"]
+
+  readonly property var stops: {
+    var out = [{ id: "header", count: headerControls.length }]
+    if (showSettings)
+      return out.concat([{ id: "set:countdown" }, { id: "set:sensitive" }, { id: "set:shareOffer" }])
+    if (NotificationService.sharePrompt)
+      out.push({ id: "share", count: NotificationService.snoozeOptions().length + 1 })
+    var rows = NotificationService.toastRows
+    // A card is selectable itself (column -1) before its buttons.
+    for (var i = 0; i < rows.length; i++)
+      out.push({ id: "card:" + rows[i].key, kind: "card", key: rows[i].key, index: i, home: -1 })
+    for (var j = 0; j < snoozeRows.length; j++)
+      out.push({ id: "snooze:" + snoozeRows[j].key, kind: "snooze", key: snoozeRows[j].key })
+    if (snoozeRows.length > 1)
+      out.push({ id: "wakeAll" })
+    return out
+  }
+
+  PanelCursor {
+    id: cursor
+    stops: root.stops
+    // A card's columns are its buttons, or its snooze choices while that
+    // menu is open; both live on the delegate.
+    countOf: function(stop) {
+      if (!stop) return 0
+      if (stop.kind !== "card") return stop.count !== undefined ? stop.count : 1
+      var item = root.cardItem(stop)
+      if (!item) return 0
+      return item.snoozeMenuOpen ? item.snoozeChoices.length : item.allDeeds.length
+    }
+    onMoved: {
+      var stop = cursor.current
+      if (stop && stop.kind === "card") list.positionViewAtIndex(stop.index, ListView.Contain)
+      // A snooze menu belongs to the card it was opened on.
+      for (var i = 0; i < list.count; i++) {
+        var item = list.itemAtIndex(i)
+        if (item && item.snoozeMenuOpen && !item.selected) item.snoozeMenuOpen = false
+      }
+    }
+    onSidewaysBlocked: function(stop, dx) {
+      if (stop.id.indexOf("set:") === 0) root.adjustSetting(stop.id, dx)
+    }
+  }
+
+  function cardItem(stop) {
+    return stop && stop.kind === "card" ? list.itemAtIndex(stop.index) : null
+  }
+
+  // PanelHost calls this every time the panel opens.
+  function open() {
+    var rows = NotificationService.toastRows
+    if (rows.length > 0) cursor.select("card:" + rows[0].key)
+    else cursor.select("header")
+    focusKeys()
+  }
+
+  function focusKeys() {
+    Qt.callLater(function() { keys.forceActiveFocus() })
+  }
+
+  onShowSettingsChanged: cursor.select("header", headerControls.indexOf("settings"))
+
+  function runHeader(control) {
+    if (control === "clear") NotificationService.clear()
+    else if (control === "settings") root.showSettings = !root.showSettings
+    else if (control === "dnd") NotificationService.toggleDnd()
+  }
+
+  function adjustSetting(id, dir) {
+    if (id === "set:countdown")
+      NotificationService.updateSettings({ showCountdown: !NotificationService.option("showCountdown") })
+    else if (id === "set:shareOffer")
+      NotificationService.updateSettings({ offerSnoozeWhenSharing: !NotificationService.option("offerSnoozeWhenSharing") })
+    else if (id === "set:sensitive") {
+      var values = ["off", "mask", "redact"]
+      var at = values.indexOf(NotificationService.option("sensitiveFilter"))
+      NotificationService.updateSettings({ sensitiveFilter: values[(at + (dir < 0 ? -1 : 1) + values.length) % values.length] })
+    }
+  }
+
+  function activateCursor() {
+    var stop = cursor.current
+    var col = cursor.cursorCol
+    if (!stop) return
+    if (stop.id === "header") { runHeader(headerControls[col]); return }
+    if (stop.id === "share") {
+      var options = NotificationService.snoozeOptions()
+      if (col < options.length) NotificationService.snoozeAll(options[col].value)
+      NotificationService.dismissSharePrompt()
+      return
+    }
+    if (stop.kind === "card") {
+      var item = cardItem(stop)
+      if (!item) return
+      if (item.snoozeMenuOpen) {
+        var choice = col >= 0 ? item.snoozeChoices[col] : null
+        item.snoozeMenuOpen = false
+        cursor.cursorCol = -1
+        if (choice) item.snoozeRequested(choice.value)
+        return
+      }
+      if (col >= 0) { item.doDeed(item.allDeeds[col]); return }
+      // Same as a click: a closed stack opens first, anything else is
+      // activated, which takes you to its window, so the panel steps aside.
+      if (!item.expanded && item.deckFront && item.groupCount > 1) { item.groupToggled(); return }
+      item.activated()
+      OverlayPanels.close()
+      return
+    }
+    if (stop.kind === "snooze") { NotificationService.unsnoozeSource(stop.key); return }
+    if (stop.id === "wakeAll") { NotificationService.unsnoozeAll(); return }
+    if (stop.id.indexOf("set:") === 0) adjustSetting(stop.id, 1)
+  }
+
+  function deleteAtCursor() {
+    var stop = cursor.current
+    if (!stop) return
+    if (stop.kind === "snooze") { NotificationService.unsnoozeSource(stop.key); return }
+    if (stop.kind !== "card") return
+    // Hand the cursor to the next card (or the one above) before this one
+    // goes, so clearing a run of cards is one key held down.
+    var rows = NotificationService.toastRows
+    var next = rows[stop.index + 1] || rows[stop.index - 1]
+    NotificationService.dismiss(stop.key)
+    if (next) cursor.select("card:" + next.key)
+    else cursor.select("header")
+  }
+
+  function toggleSnoozeMenu() {
+    var item = cardItem(cursor.current)
+    if (!item) return
+    item.snoozeMenuOpen = !item.snoozeMenuOpen
+    cursor.cursorCol = item.snoozeMenuOpen ? 0 : -1
+  }
+
+  function backOut() {
+    var item = cardItem(cursor.current)
+    if (item && item.snoozeMenuOpen) { toggleSnoozeMenu(); return }
+    OverlayPanels.close()
+  }
+
+  function handleText(t, modifiers) {
+    var key = t.toLowerCase()
+    if (modifiers & Qt.AltModifier) {
+      if (key === "c") NotificationService.clear()
+      else if (key === "d") NotificationService.toggleDnd()
+      else if (key === "s") root.showSettings = !root.showSettings
+      return
+    }
+    if (modifiers & (Qt.ControlModifier | Qt.MetaModifier)) return
+    var item = cardItem(cursor.current)
+    if (!item) return
+    if (t === "s") { toggleSnoozeMenu(); return }
+    var n = "123456789".indexOf(t)
+    if (n >= 0 && !item.snoozeMenuOpen && n < item.allDeeds.length) item.doDeed(item.allDeeds[n])
+  }
+
+  PanelKeyCatcher {
+    id: keys
+    anchors.fill: parent
+    backspaceDeletes: true
+    onMoveRequested: function(dx, dy) { dy !== 0 ? cursor.moveRow(dy) : cursor.moveCol(dx) }
+    onJumpRequested: function(direction) { direction < 0 ? cursor.first() : cursor.last() }
+    onActivateRequested: root.activateCursor()
+    onDeleteRequested: root.deleteAtCursor()
+    onCloseRequested: root.backOut()
+    onTextKey: function(t, modifiers) { root.handleText(t, modifiers) }
+  }
+
   function bellGlyph() {
     if (NotificationService.dnd) return "\u{f009b}"      // bell off
     if (snoozeRows.length > 0) return "\u{f00a0}"        // bell with Z
@@ -113,7 +293,8 @@ Item {
               anchors.verticalCenter: parent.verticalCenter
               visible: !root.showSettings && NotificationService.toastRows.length > 0
               iconText: "\u{f0187}"
-              tooltipText: "Clear all notifications"
+              tooltipText: "Clear all notifications (Alt+C)"
+              hasCursor: cursor.at("header", root.headerControls.indexOf("clear"))
               foreground: Colors.base05
               onClicked: NotificationService.clear()
             }
@@ -121,7 +302,8 @@ Item {
             PanelActionButton {
               anchors.verticalCenter: parent.verticalCenter
               iconText: root.showSettings ? "\u{f0141}" : "\u{f0493}"
-              tooltipText: root.showSettings ? "Done" : "Notification settings"
+              tooltipText: root.showSettings ? "Done" : "Notification settings (Alt+S)"
+              hasCursor: cursor.at("header", root.headerControls.indexOf("settings"))
               foreground: Colors.base05
               onClicked: root.showSettings = !root.showSettings
             }
@@ -131,6 +313,7 @@ Item {
               visible: !root.showSettings
               // On means notifications come through; off is Do Not Disturb.
               checked: !NotificationService.dnd
+              hasCursor: cursor.at("header", root.headerControls.indexOf("dnd"))
               onToggled: NotificationService.toggleDnd()
             }
           }
@@ -164,6 +347,7 @@ Item {
           }
           ToggleSwitch {
             id: countdown
+            hasCursor: cursor.at("set:countdown")
             checked: NotificationService.option("showCountdown")
             onToggled: NotificationService.updateSettings({ showCountdown: !NotificationService.option("showCountdown") })
           }
@@ -184,6 +368,7 @@ Item {
           Button {
             id: sensitive
             text: NotificationService.option("sensitiveFilter")
+            hasCursor: cursor.at("set:sensitive")
             bordered: true
             onClicked: {
               var values = ["off", "mask", "redact"]
@@ -207,8 +392,55 @@ Item {
           }
           ToggleSwitch {
             id: shareOffer
+            hasCursor: cursor.at("set:shareOffer")
             checked: NotificationService.option("offerSnoozeWhenSharing")
             onToggled: NotificationService.updateSettings({ offerSnoozeWhenSharing: !NotificationService.option("offerSnoozeWhenSharing") })
+          }
+        }
+
+        PanelSeparator { foreground: Colors.base05; width: parent.width }
+
+        PanelSectionHeader {
+          text: "KEYBOARD"
+          foreground: Colors.base05
+        }
+
+        Repeater {
+          model: [
+            { keys: "↑↓  j k", what: "Move between cards" },
+            { keys: "←→  h l", what: "Step through a card's buttons" },
+            { keys: "Enter", what: "Open, or press the highlighted button" },
+            { keys: "⌫  Del", what: "Dismiss the highlighted card" },
+            { keys: "1–9", what: "Press a card's numbered button" },
+            { keys: "s", what: "Snooze menu for the highlighted card" },
+            { keys: "Alt+C", what: "Clear all notifications" },
+            { keys: "Alt+D", what: "Toggle Do Not Disturb" },
+            { keys: "Alt+S", what: "Show or hide these settings" },
+            { keys: "Esc", what: "Close the panel" }
+          ]
+          Row {
+            required property var modelData
+            width: parent.width
+            spacing: Style.spacing.sm
+            Text {
+              id: keyLabel
+              width: Style.space(84)
+              text: modelData.keys
+              textFormat: Text.PlainText
+              color: Commons.Color.accent
+              font.family: Style.font.family
+              font.pixelSize: Style.font.bodySmall
+              font.bold: true
+            }
+            Text {
+              width: parent.width - keyLabel.width - parent.spacing
+              text: modelData.what
+              textFormat: Text.PlainText
+              color: Qt.darker(Colors.base05, 1.2)
+              font.family: Style.font.family
+              font.pixelSize: Style.font.bodySmall
+              elide: Text.ElideRight
+            }
           }
         }
       }
@@ -238,7 +470,9 @@ Item {
             model: NotificationService.snoozeOptions()
             Button {
               required property var modelData
+              required property int index
               text: modelData.label
+              hasCursor: cursor.at("share", index)
               bordered: true
               fontSize: Style.font.caption
               verticalPadding: Style.spacing.hairline
@@ -250,6 +484,7 @@ Item {
           }
           Button {
             text: "Not now"
+            hasCursor: cursor.at("share", NotificationService.snoozeOptions().length)
             bordered: true
             fontSize: Style.font.caption
             verticalPadding: Style.spacing.hairline
@@ -305,6 +540,10 @@ Item {
             // A delegate can outlive its row for a frame while it leaves;
             // the empty snapshot keeps every binding below from reading null.
             row: modelData || ({})
+            selected: cursor.at("card:" + row.key)
+            deedCursor: selected ? cursor.cursorCol : -1
+            // The reply field took the keys; give them back when it closes.
+            onReplyOpenChanged: if (!replyOpen) root.focusKeys()
             cardWidth: ListView.view ? ListView.view.width : Style.space(300)
             place: ({ y: 0, scale: 1, opacity: 1, z: 1, front: true, hidden: false, height: 0 })
             scene: null
@@ -380,6 +619,7 @@ Item {
             Button {
               id: wake
               text: "Wake"
+              hasCursor: cursor.at("snooze:" + modelData.key)
               bordered: true
               fontSize: Style.font.caption
               verticalPadding: Style.spacing.hairline
@@ -391,6 +631,7 @@ Item {
         Button {
           visible: root.snoozeRows.length > 1
           text: "Wake all"
+          hasCursor: cursor.at("wakeAll")
           bordered: true
           fontSize: Style.font.caption
           verticalPadding: Style.spacing.hairline
