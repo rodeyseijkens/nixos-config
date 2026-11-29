@@ -33,7 +33,7 @@ QtObject {
   property int cursorCol: 0
   // Where the cursor last was, so a removed row hands it to the one that
   // took its place.
-  property int lastIndex: 0
+  property int _lastIndex: 0
 
   readonly property int index: indexOf(cursorId)
   readonly property var current: index >= 0 ? stops[index] : null
@@ -64,8 +64,14 @@ QtObject {
     var stop = stops[i]
     cursorId = id
     cursorCol = Math.max(homeOf(stop), Math.min(col === undefined ? homeOf(stop) : col, lastColOf(stop)))
-    lastIndex = i
+    _lastIndex = i
     moved()
+  }
+
+  // Put the cursor on a column of the current stop, clamped to its columns:
+  // for a panel whose row just changed width (a menu opened inside it).
+  function setCol(col) {
+    if (current) select(cursorId, col)
   }
 
   function selectIndex(i, col) {
@@ -97,8 +103,8 @@ QtObject {
   function reconcile() {
     if (stops.length === 0) { cursorId = ""; cursorCol = 0; return }
     var i = indexOf(cursorId)
-    if (i < 0) { selectIndex(lastIndex); return }
-    lastIndex = i
+    if (i < 0) { selectIndex(_lastIndex); return }
+    _lastIndex = i
     var stop = stops[i]
     var col = Math.max(homeOf(stop), Math.min(cursorCol, lastColOf(stop)))
     if (col !== cursorCol) cursorCol = col
