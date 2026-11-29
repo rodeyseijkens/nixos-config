@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import Quickshell.Services.Pipewire
 import qs.Commons
+import "../../services"
 
 import "Store.js" as Store
 import "Security.js" as Security
