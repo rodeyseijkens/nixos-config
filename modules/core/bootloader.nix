@@ -38,13 +38,8 @@ in {
 
     (lib.mkIf cachyos {
       # pinned builds against the flake's own nixpkgs so kernels come from the
-      # binary cache below instead of compiling locally.
+      # cache.lantian.pub binary cache (see system.nix) instead of compiling.
       nixpkgs.overlays = [inputs.nix-cachyos-kernel.overlays.pinned];
-
-      nix.settings = {
-        substituters = ["https://cache.lantian.pub/lantian"];
-        trusted-public-keys = ["lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="];
-      };
     })
   ];
 }
