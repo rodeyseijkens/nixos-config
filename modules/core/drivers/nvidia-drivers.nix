@@ -43,9 +43,9 @@ in {
       # Support is limited to the Turing and later architectures. Full list of
       # supported GPUs is at:
       # https://github.com/NVIDIA/open-gpu-kernel-modules#compatible-gpus
-      # Only available from driver 515.43.04+
-      # Currently alpha-quality/buggy, so false is currently the recommended setting.
-      open = false;
+      # NVIDIA recommends the open module for Turing and newer, and CachyOS
+      # ships it by default.
+      open = true;
       # Enable the Nvidia settings menu,
       # accessible via `nvidia-settings`.
       nvidiaSettings = true;
