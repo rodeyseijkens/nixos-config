@@ -243,6 +243,11 @@ in {
         themePackages = lib.mkDefault [aarambh];
       };
 
+      # Plymouth skips the firmware framebuffer (simpledrm) by default and waits
+      # for a real GPU driver. NVIDIA only loads after switch-root, so the boot
+      # splash had no screen. Shutdown still showed it, as the driver is loaded.
+      boot.kernelParams = lib.mkIf config.boot.plymouth.enable ["plymouth.use-simpledrm"];
+
       assertions = [
         {
           assertion = cfg.espPartuuid != null;
