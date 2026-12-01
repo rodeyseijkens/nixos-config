@@ -9,6 +9,11 @@
     caldir.inputs.nixpkgs.follows = "nixpkgs";
     nur.url = "github:nix-community/NUR";
 
+    # CachyOS kernels. The release branch only moves once Hydra has filled the
+    # binary cache. Its nixpkgs must not follow ours: the kernel patches are
+    # pinned to that nixpkgs revision.
+    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
+
     alejandra.url = "github:kamadorueda/alejandra/4.0.0";
 
     nix-gaming.url = "github:fufexan/nix-gaming";
