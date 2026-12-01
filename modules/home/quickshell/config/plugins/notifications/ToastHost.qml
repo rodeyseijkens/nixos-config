@@ -81,7 +81,7 @@ Scope {
             values: NotificationService.deckRows
           }
 
-          Toast {
+          NotificationCard {
             id: card
             required property var modelData
 
@@ -110,32 +110,10 @@ Scope {
             // Reading them in the panel is still reading them: nothing expires
             // out from under a card that is on screen there.
             paused: OverlayPanels.active === "notifications"
-            now: NotificationService.now
-            actions: {
-              NotificationService.refsRevision;
-              return NotificationService.actionsFor(row.key);
-            }
-            snoozeChoices: NotificationService.snoozeOptions()
-
-            groupCount: NotificationService.groupCountFor(row)
             deckFront: NotificationService.deckFrontKeys[row.key] === true
             showCountdown: NotificationService.option("showCountdown")
-            onTargetHeightChanged: NotificationService.noteHeight(row.key, targetHeight)
-            Component.onCompleted: NotificationService.noteHeight(row.key, targetHeight)
             onReplyOpenChanged: root.replying = replyOpen
             Component.onDestruction: if (replyOpen) root.replying = false
-            onExpired: NotificationService.expire(row.key)
-            onDismissed: NotificationService.dismissStackFor(row)
-            onActivated: NotificationService.activate(row.key)
-            onGroupToggled: NotificationService.toggleGroupFor(row)
-            onSnoozeRequested: function(duration) { NotificationService.snoozeSource(row, duration) }
-            onReplySubmitted: function(text) {
-              if (NotificationService.sendInlineReply(row.key, text))
-                NotificationService.dismiss(row.key)
-            }
-            onActionInvoked: function(identifier) { NotificationService.invokeAction(row.key, identifier); }
-            onExecInvoked: function(index) { NotificationService.runExecAction(row.key, index); }
-            onCodeCopied: function(code) { NotificationService.copyCode(code); }
           }
         }
       }
