@@ -11,8 +11,8 @@
 // sender's live object, whether the panel has taken it over, and the card's
 // measured height.
 //
-// The outside world sits behind four calls, so tests run this headless
-// (tests/qml-tests/run.qml) and NotificationService.qml wires it to Qt:
+// The outside world sits behind four ports, so tests run this headless
+// (tests/qml-tests/run.qml) and NotificationService.qml wires them to Qt:
 //   display.insert(row)          a new row goes on top of the list
 //   display.update(key, row)     write a changed row through to its card
 //   display.remove(key)          a row leaves the list
@@ -21,7 +21,8 @@
 //                                "expired", or "dismissed"/"activated"
 //   sender.release(ref)          stop tracking a sender object we dropped
 //   later(fn)                    run fn once the current event is handled
-//   changed()                    rows or deck membership changed
+//   changed(refs)                rows or deck membership changed; refs is
+//                                true when a sender object came or went
 //
 // Rows are newest first. Keys are ours; originalId is the sender's id, which
 // a replace (replaces_id) reuses while the sender still holds the row.
@@ -75,7 +76,7 @@ function create(ports) {
     ports.later(function() {
       if (!has(key)) return;
       drop(key);
-      ports.changed();
+      ports.changed(true);
       if (ref) sender.close(ref, reason);
     });
   }
@@ -96,7 +97,7 @@ function create(ports) {
       return;
     }
     panelOnly[key] = true;
-    ports.changed();
+    ports.changed(false);
   }
 
   return {
@@ -117,7 +118,7 @@ function create(ports) {
       if (mutedFor(row)) {
         drop(key);
         sender.release(ref);
-        ports.changed();
+        ports.changed(true);
         return { key: key, fresh: !existing };
       }
       if (has(key)) {
@@ -128,7 +129,7 @@ function create(ports) {
       }
       // Anything that arrives while the panel is open was read there.
       if (panelOpen) panelOnly[key] = true;
-      ports.changed();
+      ports.changed(true);
       return { key: key, fresh: !existing };
     },
 
@@ -137,10 +138,11 @@ function create(ports) {
     senderClosed: function(key, ref) {
       if (refs[key] !== ref) return;
       delete refs[key];
+      ports.changed(true);
       ports.later(function() {
         if (!has(key)) return;
         drop(key);
-        ports.changed();
+        ports.changed(true);
       });
     },
 
@@ -168,7 +170,7 @@ function create(ports) {
         drop(keys[i]);
         if (ref) sender.close(ref, "dismissed");
       }
-      ports.changed();
+      ports.changed(true);
     },
 
     clear: function() {
@@ -183,7 +185,7 @@ function create(ports) {
       panelOnly = {};
       heights = {};
       display.clear();
-      ports.changed();
+      ports.changed(true);
     },
 
     // Opening the panel takes over every row on screen; they never return to
@@ -197,7 +199,7 @@ function create(ports) {
         panelOnly[order[i]] = true;
         changed = true;
       }
-      if (changed) ports.changed();
+      if (changed) ports.changed(false);
     },
     panelClosed: function() {
       panelOpen = false;
