@@ -20,8 +20,8 @@ import "WindowFocus.js" as WindowFocus
 Singleton {
   id: compositor
 
-  function focusWindow(request, otherwise): void { _focus.focusWindow(request, otherwise); }
-  function focusWorkspace(id): void { _focus.focusWorkspace(id); }
+  function focusWindow(request: var, otherwise: var): void { _focus.focusWindow(request, otherwise); }
+  function focusWorkspace(id: int): void { _focus.focusWorkspace(id); }
 
   // QML has no access modifiers: _-prefixed members are internal to this module.
   readonly property var _focus: WindowFocus.create({
