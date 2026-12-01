@@ -517,7 +517,7 @@ Item {
           boundsBehavior: Flickable.StopAtBounds
           model: ScriptModel { values: NotificationService.toastRows }
 
-          delegate: Toast {
+          delegate: NotificationCard {
             id: liveCard
             required property var modelData
             // A delegate can outlive its row for a frame while it leaves;
@@ -537,29 +537,8 @@ Item {
             // A transient row keeps its own clock even while the panel is
             // open, so it cannot become permanent just because it was read.
             paused: row.transient !== true
-            now: NotificationService.now
-            actions: {
-              NotificationService.refsRevision;
-              return NotificationService.actionsFor(row.key);
-            }
-            snoozeChoices: NotificationService.snoozeOptions()
             expanded: NotificationService.openGroup === "" || NotificationService.openGroup === NotificationService.groupKeyFor(row)
-            groupCount: NotificationService.groupCountFor(row)
             deckFront: true
-            onTargetHeightChanged: NotificationService.noteHeight(row.key, targetHeight)
-            Component.onCompleted: NotificationService.noteHeight(row.key, targetHeight)
-            onExpired: NotificationService.expire(row.key)
-            onActivated: NotificationService.activate(row.key)
-            onDismissed: NotificationService.dismiss(row.key)
-            onGroupToggled: NotificationService.toggleGroupFor(row)
-            onActionInvoked: function(identifier) { NotificationService.invokeAction(row.key, identifier); }
-            onExecInvoked: function(index) { NotificationService.runExecAction(row.key, index); }
-            onCodeCopied: function(code) { NotificationService.copyCode(code); }
-            onReplySubmitted: function(text) {
-              if (NotificationService.sendInlineReply(row.key, text))
-                NotificationService.dismiss(row.key)
-            }
-            onSnoozeRequested: function(duration) { NotificationService.snoozeSource(row, duration) }
           }
         }
       }
