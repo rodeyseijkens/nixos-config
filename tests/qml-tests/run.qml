@@ -1,8 +1,8 @@
 // Unit tests for the shell modules that run without Quickshell (services/Lib.qml,
-// services/WindowFocus.js, notifications/RowLifecycle.js, the elsewhen model) —
-// headless via the qtdeclarative
-// `qml` runner: `nix develop tests -c qml-test`. The tests
-// cross the same interface callers do; expected values are hand-computed.
+// services/WindowFocus.js, notifications/RowLifecycle.js, the elsewhen model),
+// headless via the qtdeclarative `qml` runner: `nix develop tests -c qml-test`.
+// The tests cross the same interface callers do; expected values are
+// hand-computed.
 import QtQml
 import "lib"
 import "../../modules/home/quickshell/config/services/WindowFocus.js" as WindowFocus

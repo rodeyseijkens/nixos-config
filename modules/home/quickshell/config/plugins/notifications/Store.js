@@ -7,8 +7,7 @@
 
 var QSIMAGE = /^image:\/\/qsimage\/[0-9]+\/[0-9]+$/
 
-// Everything a card draws and a history entry needs, read defensively from an
-// arbitrary sender.
+// Everything a card draws, read defensively from an arbitrary sender.
 function snapshot(n, key, urgencyEnum) {
   var expire = n.expireTimeout === undefined || n.expireTimeout === null
     ? -1 : Number(n.expireTimeout)
@@ -90,8 +89,7 @@ var SHAPE = {
   key: "", originalId: 0, senderPid: 0, execArgv: "", execActions: "", hasInlineReply: false, inlineReplyPlaceholder: "", glyph: "", transient: false, app: "", appIcon: "", summary: "", body: "",
   bodyRich: "", bodyLine: "", rawBody: "", source: "", groupKey: "", image: "",
   code: "", codes: "", phone: "", phones: "", link: "",
-  urgency: 1, expireTimeout: -1, duration: 0, ts: 0,
-  restored: false
+  urgency: 1, expireTimeout: -1, duration: 0, ts: 0
 }
 
 function normalise(row) {
