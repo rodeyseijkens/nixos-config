@@ -212,6 +212,13 @@ QtObject {
     expect("a muted replace removes the row", f.shown(), "two");
     expect("a muted replace tells the sender nothing", f.told.length, 0);
     expect("a muted replace releases the object", f.released.join("|"), "a|a2");
+    var hushed = arrive(rows, sender("hushed"), 3, "hushed", null, true);
+    expect("a muted new row never shows", f.shown(), "two");
+    expect("a muted new row is not watched", hushed.fresh, false);
+    expect("a muted new row is released", f.released.join("|"), "a|a2|hushed");
+    var heard = arrive(rows, sender("heard"), 3, "heard");
+    expect("its id comes back as a new row once quiet ends", heard.fresh && f.shown() === "heard|two", true);
+
     f = fakeNotifications(); rows = RowLifecycle.create(f);
     var plain = arrive(rows, sender("plain"), 10, "plain");
     var copied = arrive(rows, sender("copied"), 11, "copied", { transient: true, groupKey: "toast:x" });

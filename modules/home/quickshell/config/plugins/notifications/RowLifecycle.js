@@ -103,7 +103,7 @@ function create(ports) {
   return {
     // makeRow(key) builds the snapshot for the key the row will have, and
     // mutedFor(row) says whether quiet keeps it off screen. fresh is true when
-    // this sender object is new to us, so the caller starts watching it.
+    // a new sender object is now held, so the caller starts watching it.
     arrive: function(ref, originalId, makeRow, mutedFor) {
       var id = Number(originalId) || 0;
       var held = id ? originalKeys[id] : "";
@@ -119,7 +119,7 @@ function create(ports) {
         drop(key);
         sender.release(ref);
         ports.changed(true);
-        return { key: key, fresh: !existing };
+        return { key: key, fresh: false };
       }
       if (has(key)) {
         display.update(key, row);
