@@ -14,6 +14,12 @@ in {
   config = mkIf cfg.enable {
     boot.kernelParams = ["nvidia.NVreg_PreserveVideoMemoryAllocations=1"];
 
+    # Matches CachyOS-Settings: skip zeroing system memory before handing it to
+    # the GPU. Slightly faster, at the cost of possibly exposing stale data.
+    boot.extraModprobeConfig = ''
+      options nvidia NVreg_InitializeSystemMemoryAllocations=0
+    '';
+
     nixpkgs.config.nvidia.acceptLicense = true;
 
     services.xserver.videoDrivers = ["nvidia"];
