@@ -246,7 +246,20 @@ in {
       # Plymouth skips the firmware framebuffer (simpledrm) by default and waits
       # for a real GPU driver. NVIDIA only loads after switch-root, so the boot
       # splash had no screen. Shutdown still showed it, as the driver is loaded.
-      boot.kernelParams = lib.mkIf config.boot.plymouth.enable ["plymouth.use-simpledrm"];
+      #
+      # The rest keeps the console silent behind the splash. When NVIDIA takes
+      # over the screen mid-boot, the console briefly shows through, so any
+      # kernel, udev or systemd status text (and the cursor) flashed up.
+      boot.kernelParams = lib.mkIf config.boot.plymouth.enable [
+        "plymouth.use-simpledrm"
+        "quiet"
+        "rd.udev.log_level=3"
+        "udev.log_level=3"
+        "rd.systemd.show_status=auto"
+        "systemd.show_status=auto"
+        "vt.global_cursor_default=0"
+      ];
+      boot.consoleLogLevel = lib.mkIf config.boot.plymouth.enable (lib.mkDefault 3);
 
       assertions = [
         {
