@@ -100,24 +100,12 @@ Singleton {
     toggleGroup(groupKeyFor(row));
   }
 
-  function expireGroup(row): void {
-    var key = groupKeyFor(row);
-    var keys = [];
-    for (var i = 0; i < toasts.count; i++)
-      if (groupKeyFor(toasts.get(i)) === key) keys.push(String(toasts.get(i).key));
-    for (var j = 0; j < keys.length; j++) expire(keys[j]);
-  }
-
   // The close control on a shut stack stands for the whole stack: the card in
   // front is only what the folded deck happens to show. An open stack closes
   // the card you clicked, because its rows are separately visible then.
   function dismissStackFor(row): void {
     if (!isDeckOpen(row) && groupCountFor(row) > 1) closeGroup(row)
     else dismiss(String(row.key))
-  }
-
-  function dropLegacyHistory(): void {
-    if (storeReady && !historyCleanup.running) historyCleanup.running = true
   }
 
   function updateSettings(values): void {
@@ -283,7 +271,6 @@ Singleton {
   property int revision: 0
   property int refsRevision: 0
   property int keySeed: 0
-  property real panelReplyKey: 0
   property var quiet: ({ dnd: false, snoozes: ({}) })
   property bool shareActive: false
   property bool sharePrompt: false
@@ -401,7 +388,6 @@ Singleton {
   function isDeckOpen(row): bool {
     return groupExpanded && groupKeyFor(row) === openGroup
   }
-  readonly property ListModel model: toasts
 
   // --------------------------------------------------------------- helpers
   function nextKey(): string {
@@ -444,36 +430,7 @@ Singleton {
   }
 
   function togglePanel(): void {
-    panelReplyKey = 0;
     OverlayPanels.toggle("notifications", targetDisplayName);
-  }
-
-  function snoozeDurations(): var {
-    var values = option("snoozeDurations") || [];
-    var out = [];
-    for (var i = 0; i < values.length; i++) {
-      var value = String(values[i]);
-      var label = value === "tomorrow" ? "Until tomorrow" : value === "15" ? "15m"
-        : value === "30" ? "30m" : value === "60" ? "1h" : value === "120" ? "2h"
-        : value === "240" ? "4h" : value === "480" ? "8h" : "";
-      if (label) out.push({ value: value, label: label });
-    }
-    return out;
-  }
-
-  function replyTo(key): void {
-    panelReplyKey = key;
-    OverlayPanels.open("notifications", targetDisplayName);
-  }
-
-  function sourceIcon(row): string {
-    var names = Icons.candidates(row);
-    var all = (names.themed || []).concat(names.entries || []);
-    for (var i = 0; i < all.length; i++) {
-      var path = Quickshell.iconPath(all[i], true);
-      if (path) return path;
-    }
-    return "";
   }
 
   function actionsFor(key): var {
@@ -517,13 +474,6 @@ Singleton {
     if (ms === 0) return 0
     if (ms > 0) return Math.max(1000, ms)
     return Math.max(3000, Number(option("expireAfterSeconds")) * 1000)
-  }
-
-  function activeRowsForSource(key): var {
-    var out = [];
-    for (var i = 0; i < toasts.count; i++)
-      if (sourceKey(toasts.get(i)) === key) out.push(toasts.get(i));
-    return out;
   }
 
   function allSourceKeys(): var {
@@ -773,10 +723,6 @@ Singleton {
     openGroup = "";
     groupExpanded = false;
     _deckScreen = "";
-  }
-
-  function dismissAll(): void {
-    clear();
   }
 
   // --------------------------------------------------------------- actions
