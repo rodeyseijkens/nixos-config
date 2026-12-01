@@ -1,10 +1,12 @@
 // Unit tests for the shell modules that run without Quickshell (services/Lib.qml,
-// services/WindowFocus.js, the elsewhen model) — headless via the qtdeclarative
+// services/WindowFocus.js, notifications/RowLifecycle.js, the elsewhen model) —
+// headless via the qtdeclarative
 // `qml` runner: `nix develop tests -c qml-test`. The tests
 // cross the same interface callers do; expected values are hand-computed.
 import QtQml
 import "lib"
 import "../../modules/home/quickshell/config/services/WindowFocus.js" as WindowFocus
+import "../../modules/home/quickshell/config/plugins/notifications/RowLifecycle.js" as RowLifecycle
 import "../../modules/home/quickshell/config/plugins/panels/elsewhen/Model.js" as ElsewhenModel
 
 QtObject {
@@ -161,6 +163,133 @@ QtObject {
     focus.clientsListed(clients);
     expect("workspace switch", c.dispatched.join("|"), "hl.dsp.focus({ workspace = 3 })");
     expect("workspace switch cancels the window lookup", fallbacks.length, 0);
+
+    // RowLifecycle — driven through fake ports: the display is a plain list,
+    // the sender records what it was told, and later() queues until flush().
+    function fakeNotifications() {
+      var f = { list: [], told: [], released: [], queued: [], changes: 0 };
+      f.display = {
+        insert: function(row) { f.list.unshift({ key: row.key, summary: row.summary, duration: row.duration }); },
+        update: function(key, row) {
+          f.list.forEach(function(item) { if (item.key === key) { item.summary = row.summary; item.duration = row.duration; } });
+        },
+        remove: function(key) { f.list = f.list.filter(function(item) { return item.key !== key; }); },
+        clear: function() { f.list = []; }
+      };
+      f.sender = {
+        close: function(ref, reason) { f.told.push(ref.name + ":" + reason); },
+        release: function(ref) { f.released.push(ref.name); }
+      };
+      f.later = function(fn) { f.queued.push(fn); };
+      f.changed = function() { f.changes++; };
+      f.flush = function() { var queued = f.queued; f.queued = []; queued.forEach(function(fn) { fn(); }); };
+      f.shown = function() { return f.list.map(function(item) { return item.summary; }).join("|"); };
+      return f;
+    }
+    function sender(name) { return { name: name }; }
+    function arrive(lifecycle, ref, id, summary, extra, muted) {
+      return lifecycle.arrive(ref, id, function(key) {
+        return Object.assign({ key: key, originalId: id, summary: summary, app: "chat", source: "",
+                               groupKey: "app:chat", duration: 8000, transient: false }, extra || {});
+      }, function() { return !!muted; });
+    }
+
+    var f = fakeNotifications(); var rows = RowLifecycle.create(f);
+    var chatA = sender("a"), chatB = sender("b");
+    var first = arrive(rows, chatA, 1, "one");
+    var second = arrive(rows, chatB, 2, "two");
+    expect("new rows go on top", f.shown(), "two|one");
+    expect("a new sender object is fresh", first.fresh && second.fresh, true);
+    var again = arrive(rows, chatA, 1, "one, edited");
+    expect("a replace keeps its key", again.key, first.key);
+    expect("a replace is not fresh", again.fresh, false);
+    expect("a replace updates in place", f.shown(), "two|one, edited");
+    var chatA2 = sender("a2");
+    var swapped = arrive(rows, chatA2, 1, "one, new object");
+    expect("a new object for a held id keeps the row", swapped.key + "|" + f.list.length, first.key + "|2");
+    expect("the replaced object is released", f.released.join("|"), "a");
+    arrive(rows, chatA2, 1, "one, muted", null, true);
+    expect("a muted replace removes the row", f.shown(), "two");
+    expect("a muted replace tells the sender nothing", f.told.length, 0);
+    expect("a muted replace releases the object", f.released.join("|"), "a|a2");
+
+    f = fakeNotifications(); rows = RowLifecycle.create(f);
+    var plain = arrive(rows, sender("plain"), 10, "plain");
+    var copied = arrive(rows, sender("copied"), 11, "copied", { transient: true, groupKey: "toast:x" });
+    rows.expire(plain.key);
+    expect("an expired row stays listed", f.shown(), "copied|plain");
+    expect("an expired row leaves the deck", rows.inDeck(plain.key), false);
+    expect("an expired row stops its clock", f.list[1].duration, 0);
+    expect("expiry does not tell the sender", f.told.length, 0);
+    expect("the deck front skips expired rows", Object.keys(rows.deckFrontKeys()).join("|"), copied.key);
+    rows.expire(copied.key);
+    expect("a transient row closes after the event", f.shown(), "copied|plain");
+    f.flush();
+    expect("a transient row closes", f.shown(), "plain");
+    expect("a transient row tells the sender it expired", f.told.join("|"), "copied:expired");
+
+    f = fakeNotifications(); rows = RowLifecycle.create(f);
+    var before = arrive(rows, sender("before"), 20, "before");
+    var flash = arrive(rows, sender("flash"), 21, "flash", { transient: true });
+    rows.panelOpened();
+    var during = arrive(rows, sender("during"), 22, "during");
+    expect("opening the panel takes every row", rows.inDeck(before.key) || rows.inDeck(flash.key), false);
+    expect("a row that arrives in the open panel stays there", rows.inDeck(during.key), false);
+    expect("the deck counts no panel rows", rows.groupCount("app:chat"), 0);
+    rows.panelClosed(); f.flush();
+    expect("closing the panel closes transient rows only", f.shown(), "during|before");
+    expect("panel rows do not return to the deck", rows.inDeck(before.key), false);
+
+    f = fakeNotifications(); rows = RowLifecycle.create(f);
+    var gone = sender("gone");
+    var goneRow = arrive(rows, gone, 30, "gone");
+    rows.noteHeight(goneRow.key, 120);
+    expect("a new height moves the layout", rows.noteHeight(goneRow.key, 140), true);
+    expect("the same height does not", rows.noteHeight(goneRow.key, 140.2), false);
+    rows.dismiss(goneRow.key); rows.dismiss(goneRow.key); f.flush();
+    expect("dismiss closes once", f.shown() + "|" + f.told.join(","), "|gone:dismissed");
+    rows.senderClosed(goneRow.key, gone); f.flush();
+    expect("the sender's own close after a dismiss is a no-op", f.told.length + "|" + f.list.length, "1|0");
+    expect("a closed row forgets its height", rows.height(goneRow.key), 0);
+    var reborn = arrive(rows, sender("reborn"), 30, "reborn");
+    expect("a closed id comes back as a new row", reborn.fresh && reborn.key !== goneRow.key, true);
+
+    f = fakeNotifications(); rows = RowLifecycle.create(f);
+    var old = sender("old"), current = sender("current");
+    var oldRow = arrive(rows, old, 40, "old");
+    rows.senderClosed(oldRow.key, sender("stranger")); f.flush();
+    expect("a stale sender close is ignored", f.shown(), "old");
+    rows.senderClosed(oldRow.key, old);
+    var newRow = arrive(rows, current, 40, "current");
+    f.flush();
+    expect("the sender's close removes the row", f.shown(), "current");
+    expect("the sender's close tells nobody", f.told.length, 0);
+    var replaced = arrive(rows, current, 40, "current, edited");
+    expect("a reused id still maps to its live row", replaced.key + "|" + f.shown(), newRow.key + "|current, edited");
+
+    f = fakeNotifications(); rows = RowLifecycle.create(f);
+    var slack1 = arrive(rows, sender("s1"), 50, "s1", { groupKey: "app:slack" });
+    var mail = arrive(rows, sender("m"), 51, "m", { groupKey: "app:mail" });
+    var slack2 = arrive(rows, sender("s2"), 52, "s2", { groupKey: "app:slack" });
+    expect("the deck counts its rows", rows.groupCount("app:slack"), 2);
+    expect("each deck fronts its newest row", Object.keys(rows.deckFrontKeys()).sort().join("|"), [slack2.key, mail.key].sort().join("|"));
+    rows.expire(slack1.key);
+    rows.closeGroup("app:slack"); f.flush();
+    expect("closing a deck takes its panel rows too", f.shown(), "m");
+    expect("closing a deck tells each sender", f.told.sort().join("|"), "s1:dismissed|s2:dismissed");
+    rows.activated(mail.key); f.flush();
+    expect("an action closes the row as activated", f.told.indexOf("m:activated") >= 0 && f.list.length === 0, true);
+
+    f = fakeNotifications(); rows = RowLifecycle.create(f);
+    arrive(rows, sender("q1"), 60, "q1", { groupKey: "app:quiet" });
+    arrive(rows, sender("loud"), 61, "loud", { groupKey: "app:loud" });
+    rows.silenceWhere(function(row) { return row.groupKey === "app:quiet"; });
+    expect("silencing removes at once", f.shown(), "loud");
+    expect("silencing dismisses the sender", f.told.join("|"), "q1:dismissed");
+    arrive(rows, sender("loud2"), 62, "loud2");
+    rows.clear();
+    expect("clear empties the list", f.list.length + "|" + rows.keys().length, "0|0");
+    expect("clear dismisses every sender", f.told.slice(1).sort().join("|"), "loud2:dismissed|loud:dismissed");
 
     if (failures === 0) {
       console.log("ALL PASSED");

@@ -13,6 +13,7 @@ import "Store.js" as Store
 import "Security.js" as Security
 import "Delivery.js" as Delivery
 import "Layout.js" as Layout
+import "RowLifecycle.js" as RowLifecycle
 
 // NotificationService: the shell's org.freedesktop.Notifications daemon.
 //
@@ -76,24 +77,14 @@ Singleton {
   }
 
   function groupCountFor(row): int {
-    var key = groupKeyFor(row);
-    var count = 0;
-    for (var i = 0; i < toasts.count; i++) {
-      var other = toasts.get(i);
-      if (panelOnly[other.key]) continue;
-      if (groupKeyFor(other) === key) count += 1;
-    }
-    return count;
+    revision;
+    return lifecycle.groupCount(groupKeyFor(row));
   }
 
   // Every row of one source, dismissed for real: the sender is told, and the
   // cards leave the deck and the panel together.
   function closeGroup(row): void {
-    var key = groupKeyFor(row);
-    var keys = [];
-    for (var i = 0; i < toasts.count; i++)
-      if (groupKeyFor(toasts.get(i)) === key) keys.push(String(toasts.get(i).key));
-    for (var j = 0; j < keys.length; j++) closeLive(keys[j], "dismissed");
+    lifecycle.closeGroup(groupKeyFor(row));
   }
 
   function toggleGroupFor(row): void {
@@ -129,7 +120,7 @@ Singleton {
     if (next === dnd) return;
     quiet = Object.assign({}, quiet, { dnd: next });
     saveQuiet();
-    if (next) silenceVisibleRows();
+    if (next) lifecycle.silenceWhere(function() { return true; });
   }
 
   function sourceKey(row): string {
@@ -203,45 +194,8 @@ Singleton {
     return d.getTime() / 1000;
   }
 
-  function silenceVisibleRows(): void {
-    var keys = [];
-    for (var i = 0; i < toasts.count; i++) keys.push(String(toasts.get(i).key));
-    for (var j = 0; j < keys.length; j++) silenceKey(keys[j]);
-  }
-
   function silenceSource(key): void {
-    var keys = [];
-    for (var i = 0; i < toasts.count; i++) {
-      var row = toasts.get(i);
-      if (sourceKey(row) === key) keys.push(String(row.key));
-    }
-    for (var j = 0; j < keys.length; j++) silenceKey(keys[j]);
-  }
-
-  function silenceKey(key): void {
-    var at = rowIndexFor(key);
-    if (at < 0) return;
-    var ref = refs[key];
-    var row = rowsByKey[key];
-    toasts.remove(at);
-    if (ref) { try { ref.dismiss(); } catch (e) {} }
-    forgetKey(key, row);
-    revision += 1;
-  }
-
-  function forgetKey(key, row): void {
-    if (row && row.originalId) delete originalKeys[row.originalId];
-    delete refs[key];
-    delete rowsByKey[key];
-    delete closedKeys[key];
-    delete heights[key];
-    if (panelOnly[key]) {
-      var next = Object.assign({}, panelOnly);
-      delete next[key];
-      panelOnly = next;
-    }
-    refsRevision += 1;
-    layoutRevision += 1;
+    lifecycle.silenceWhere(function(row) { return service.sourceKey(row) === key; });
   }
 
   // The deck is pinned to the monitor a notification first landed on, so a
@@ -264,26 +218,70 @@ Singleton {
   readonly property var availableSnoozeDurations: ["15", "30", "60", "120", "240", "480", "tomorrow"]
 
   // --------------------------------------------------------------- model
+  // What the cards bind to: one ListModel item per row, updated in place, so a
+  // replaced notification redraws its card instead of rebuilding it. The rows'
+  // lifecycle lives in RowLifecycle.js; this model is its display.
   ListModel {
     id: toasts
   }
 
   property int revision: 0
   property int refsRevision: 0
-  property int keySeed: 0
   property var quiet: ({ dnd: false, snoozes: ({}) })
   property bool shareActive: false
   property bool sharePrompt: false
   property bool sharePromptDismissed: false
-
-  // Live sender objects, keyed by our row key. Kept out of the model: a
-  // QObject in a ListModel role dangles when the server destroys it.
-  property var refs: ({})
-  property var rowsByKey: ({})
-  property var originalKeys: ({})
-  property var closedKeys: ({})
-  property var heights: ({})
   property int layoutRevision: 0
+
+  readonly property var lifecycle: RowLifecycle.create({
+    display: {
+      insert: function(row) {
+        if (toasts.count === 0) service._deckScreen = service.focusedDisplayName;
+        toasts.insert(0, row);
+      },
+      update: function(key, row) {
+        var at = service.rowIndexFor(key);
+        if (at >= 0) Store.applyTo(toasts, at, row);
+      },
+      remove: function(key) {
+        var at = service.rowIndexFor(key);
+        if (at >= 0) toasts.remove(at);
+        if (toasts.count === 0) service.resetDeck();
+      },
+      clear: function() {
+        toasts.clear();
+        service.resetDeck();
+      }
+    },
+    sender: {
+      close: function(ref, reason) {
+        try {
+          if (reason === "expired") ref.expire();
+          else ref.dismiss();
+        } catch (e) {}
+      },
+      release: function(ref) { try { ref.tracked = false; } catch (e) {} }
+    },
+    later: function(fn) { Qt.callLater(fn); },
+    changed: function() {
+      service.revision += 1;
+      service.refsRevision += 1;
+    }
+  })
+
+  // An empty list has no deck: the next notification picks the screen and
+  // every stack starts folded.
+  function resetDeck(): void {
+    _deckScreen = "";
+    openGroup = "";
+    groupExpanded = false;
+  }
+
+  readonly property var heights: {
+    layoutRevision;
+    revision;
+    return lifecycle.heights();
+  }
 
   readonly property var toastRows: {
     revision;
@@ -294,44 +292,21 @@ Singleton {
   }
 
   // Rows that have been shown in the panel stay there: a notification read in
-  // the panel does not pop back onto the desktop when the panel closes.
-  property var panelOnly: ({})
+  // the panel does not pop back onto the desktop when the panel closes, and a
+  // transient one closes with the panel.
   property bool panelOpen: false
   onPanelOpenChanged: {
-    if (panelOpen) markPanelOnly()
-    else expireTransientRows()
-  }
-
-  // The panel's cards are the only clock a panel-only row has, so closing the
-  // panel takes its transient rows with it instead of leaving them to return.
-  function expireTransientRows(): void {
-    var keys = []
-    for (var i = 0; i < toasts.count; i++)
-      if (toasts.get(i).transient === true) keys.push(String(toasts.get(i).key))
-    for (var j = 0; j < keys.length; j++) expire(keys[j])
-  }
-
-  function markPanelOnly(): void {
-    var next = Object.assign({}, panelOnly)
-    var changed = false
-    for (var i = 0; i < toasts.count; i++) {
-      var key = String(toasts.get(i).key)
-      if (!next[key]) { next[key] = true; changed = true }
-    }
-    if (changed) {
-      panelOnly = next
-      revision += 1
-    }
+    if (panelOpen) lifecycle.panelOpened()
+    else lifecycle.panelClosed()
   }
 
   // The rows the deck still has to show. Rows taken up by the panel are
   // excluded; the panel itself keeps using toastRows.
   readonly property var deckRows: {
     revision;
-    panelOnly;
     var out = []
     for (var i = 0; i < toasts.count; i++)
-      if (!panelOnly[toasts.get(i).key]) out.push(toasts.get(i))
+      if (lifecycle.inDeck(toasts.get(i).key)) out.push(toasts.get(i))
     return out
   }
 
@@ -344,23 +319,12 @@ Singleton {
   // into the layout that placed it.
   readonly property var deckFrontKeys: {
     revision;
-    panelOnly;
-    var out = {}, seen = {};
-    for (var i = 0; i < toasts.count; i++) {
-      var row = toasts.get(i);
-      if (panelOnly[row.key]) continue;
-      var key = groupKeyFor(row);
-      if (seen[key]) continue;
-      seen[key] = true;
-      out[row.key] = true;
-    }
-    return out;
+    return lifecycle.deckFrontKeys();
   }
 
   readonly property var layout: {
     layoutRevision;
     revision;
-    panelOnly;
     // One deck per sender, always. Each stack opens and folds on its own,
     // so expanding Slack does not expand anything else.
     return Layout.compute(deckRows, {
@@ -371,7 +335,7 @@ Singleton {
       gap: Style.space(6),
       deckGap: Style.space(11),
       heightOf: function(key) {
-        return Math.max(1, service.heights[key] || Style.space(72));
+        return Math.max(1, service.lifecycle.height(key) || Style.space(72));
       }
     });
   }
@@ -390,22 +354,6 @@ Singleton {
   }
 
   // --------------------------------------------------------------- helpers
-  function nextKey(): string {
-    var key;
-    do {
-      keySeed += 1;
-      key = "n" + Date.now().toString(36) + keySeed.toString(36);
-    } while (rowsByKey[key] || refs[key]);
-    return key;
-  }
-
-  function keyForOriginal(id): string {
-    if (!id)
-      return "";
-    var key = originalKeys[id];
-    return key && refs[key] ? key : "";
-  }
-
   function rowIndexFor(key): int {
     for (var i = 0; i < toasts.count; i++)
       if (toasts.get(i).key === key)
@@ -414,8 +362,7 @@ Singleton {
   }
 
   function rowFor(key): var {
-    var at = rowIndexFor(key);
-    return at >= 0 ? toasts.get(at) : null;
+    return lifecycle.row(key);
   }
 
   function toggleGroup(key): void {
@@ -435,7 +382,7 @@ Singleton {
 
   function actionsFor(key): var {
     refsRevision;
-    var ref = refs[key];
+    var ref = lifecycle.ref(key);
     if (!ref || !ref.actions) return [];
     var out = [];
     for (var i = 0; i < Math.min(ref.actions.length, Security.MAX_ACTIONS); i++) {
@@ -455,13 +402,7 @@ Singleton {
   }
 
   function noteHeight(key, height): void {
-    var value = Math.max(1, Number(height) || 0);
-    if (Math.abs((heights[key] || 0) - value) < 0.5)
-      return;
-    var next = Object.assign({}, heights);
-    next[key] = value;
-    heights = next;
-    layoutRevision += 1;
+    if (lifecycle.noteHeight(key, height)) layoutRevision += 1;
   }
 
   function durationFor(urgency, requested): int {
@@ -500,7 +441,7 @@ Singleton {
     for (var i = 0; i < keys.length; i++) next[keys[i]] = until;
     quiet = Object.assign({}, quiet, { snoozes: next });
     saveQuiet();
-    silenceVisibleRows();
+    lifecycle.silenceWhere(function() { return true; });
   }
 
   function dismissSharePrompt(): void {
@@ -550,68 +491,20 @@ Singleton {
 
   // --------------------------------------------------------------- arrival
   function handleNotification(notification): void {
-    var existing = keyForOriginal(notification.id);
-    var key = existing || nextKey();
-
     notification.tracked = true;
-
-    var row = Store.snapshot(notification, key, NotificationUrgency);
-    row.duration = durationFor(notification.urgency, row.expireTimeout);
-
-    var previous = refs[key];
-    refs[key] = notification;
-    refsRevision += 1;
-    if (previous && previous !== notification) {
-      try { previous.tracked = false; } catch (e) {}
-    }
-    rowsByKey[key] = row;
-    if (!existing) {
-      if (notification.id)
-        originalKeys[notification.id] = key;
-      watch(notification, key);
-    }
-
-    var at = rowIndexFor(key);
-    var muted = quietReason(row);
-
-    if (muted) {
-      if (at >= 0) {
-        toasts.remove(at);
-        revision += 1;
-      }
-      forgetKey(key, row);
-      try { notification.tracked = false; } catch (e) {}
-      return;
-    }
-
-    if (at >= 0) {
-      Store.applyTo(toasts, at, row);
-      revision += 1;
-    } else {
-      if (toasts.count === 0)
-        service._deckScreen = focusedDisplayName;
-      toasts.insert(0, row);
-      revision += 1;
-    }
-
-    // Anything that arrives while the panel is open was read there, not on
-    // the desktop, so it belongs to the panel from now on.
-    if (panelOpen && !panelOnly[key]) {
-      var next = Object.assign({}, panelOnly);
-      next[key] = true;
-      panelOnly = next;
-    }
+    var arrival = lifecycle.arrive(notification, notification.id, function(key) {
+      var row = Store.snapshot(notification, key, NotificationUrgency);
+      row.duration = service.durationFor(notification.urgency, row.expireTimeout);
+      return row;
+    }, function(row) { return service.quietReason(row) !== ""; });
+    if (arrival.fresh) watch(notification, arrival.key);
   }
 
   function watch(notification, key): void {
     var expected = notification;
 
     notification.closed.connect(function() {
-      if (service.refs[key] !== expected)
-        return;
-      delete service.refs[key];
-      service.refsRevision += 1;
-      Qt.callLater(function() { service.finishClosed(key, "closed"); });
+      service.lifecycle.senderClosed(key, expected);
     });
 
     // replaces_id mutates this object in place. Re-snapshot once per burst.
@@ -620,12 +513,12 @@ Singleton {
       if (!queued)
         return;
       queued = false;
-      if (service.refs[key] !== expected)
+      if (service.lifecycle.ref(key) !== expected)
         return;
       service.handleNotification(expected);
     };
     var schedule = function() {
-      if (queued || service.refs[key] !== expected)
+      if (queued || service.lifecycle.ref(key) !== expected)
         return;
       queued = true;
       Qt.callLater(refresh);
@@ -641,88 +534,18 @@ Singleton {
 
   // --------------------------------------------------------------- closing
   // A card that times out leaves the desktop but not the panel: it is still a
-  // notification with actions until someone dismisses it. So expiry only moves
-  // the row into the panel's list; nothing is sent back to the sender. A
-  // transient row is the exception: it was only meant for the moment it
-  // appeared ("Copied to clipboard"), so it closes instead of parking there.
+  // notification with actions until someone dismisses it. A transient row
+  // ("Copied to clipboard") closes instead of parking there.
   function expire(key): void {
-    var at = rowIndexFor(key);
-    if (at < 0) return;
-    var row = rowsByKey[key];
-    if (row && row.transient === true) {
-      toasts.setProperty(at, "duration", 0);
-      closeLive(key, "expired");
-      return;
-    }
-    toasts.setProperty(at, "duration", 0);
-    if (!panelOnly[key]) {
-      var next = Object.assign({}, panelOnly);
-      next[key] = true;
-      panelOnly = next;
-    }
-    revision += 1;
-    layoutRevision += 1;
+    lifecycle.expire(key);
   }
 
   function dismiss(key): void {
-    if (rowIndexFor(key) < 0) return;
-    closeLive(key, "dismissed");
-  }
-
-  function closeLive(key, reason): void {
-    var ref = refs[key];
-    Qt.callLater(function() {
-      if (service.rowIndexFor(key) < 0)
-        return;
-      service.finishClosed(key, reason);
-      if (!ref)
-        return;
-      try {
-        if (reason === "expired")
-          ref.expire();
-        else
-          ref.dismiss();
-      } catch (e) {}
-    });
-  }
-
-  function finishClosed(key, reason): void {
-    if (closedKeys[key]) return;
-    closedKeys[key] = true;
-    var row = rowsByKey[key];
-    var at = rowIndexFor(key);
-    if (at >= 0) {
-      toasts.remove(at);
-      revision += 1;
-    }
-    forgetKey(key, row);
-    if (toasts.count === 0) {
-      _deckScreen = "";
-      openGroup = "";
-      groupExpanded = false;
-    }
+    lifecycle.dismiss(key);
   }
 
   function clear(): void {
-    var keys = [];
-    for (var i = 0; i < toasts.count; i++) keys.push(String(toasts.get(i).key));
-    for (var k = 0; k < keys.length; k++) {
-      var ref = refs[keys[k]];
-      if (ref) { try { ref.dismiss(); } catch (e) {} }
-    }
-    toasts.clear();
-    refs = ({});
-    rowsByKey = ({});
-    originalKeys = ({});
-    closedKeys = ({});
-    heights = ({});
-    panelOnly = ({});
-    revision += 1;
-    refsRevision += 1;
-    layoutRevision += 1;
-    openGroup = "";
-    groupExpanded = false;
-    _deckScreen = "";
+    lifecycle.clear();
   }
 
   // --------------------------------------------------------------- actions
@@ -754,14 +577,14 @@ Singleton {
   }
 
   function invokeAction(key, identifier): bool {
-    var ref = refs[key];
+    var ref = lifecycle.ref(key);
     if (!ref || !ref.actions)
       return false;
     for (var i = 0; i < Math.min(ref.actions.length, Security.MAX_ACTIONS); i++) {
       if (String(ref.actions[i].identifier) !== String(identifier))
         continue;
       try { ref.actions[i].invoke(); } catch (e) { return false; }
-      closeLive(key, "activated");
+      lifecycle.activated(key);
       return true;
     }
     return false;
@@ -773,7 +596,7 @@ Singleton {
     if (!actions || index < 0 || index >= actions.length)
       return false;
     Util.execArgv(actions[index].argv);
-    closeLive(key, "activated");
+    lifecycle.activated(key);
     return true;
   }
 
@@ -786,7 +609,7 @@ Singleton {
   }
 
   function sendInlineReply(key, text): bool {
-    var ref = refs[key];
+    var ref = lifecycle.ref(key);
     if (!ref || !ref.hasInlineReply || typeof ref.sendInlineReply !== "function") return false;
     ref.sendInlineReply(String(text));
     return true;
