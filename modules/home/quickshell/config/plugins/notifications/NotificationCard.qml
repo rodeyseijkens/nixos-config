@@ -4,12 +4,10 @@ import QtQuick
 // with a card, said once. The deck (ToastHost.qml) and the panel
 // (PanelContent.qml) set only where the card sits and how it is drawn there.
 Toast {
-  id: card
-
   now: NotificationService.now
   actions: {
-    NotificationService.refsRevision;
-    return NotificationService.actionsFor(row.key);
+    NotificationService.refsRevision
+    return NotificationService.actionsFor(row.key)
   }
   snoozeChoices: NotificationService.snoozeOptions()
   groupCount: NotificationService.groupCountFor(row)
