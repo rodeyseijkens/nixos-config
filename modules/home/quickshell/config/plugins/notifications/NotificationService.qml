@@ -788,33 +788,11 @@ Singleton {
   function activate(key): void {
     var row = rowFor(key);
     if (!row) return;
-    var senderPid = Number(row.senderPid || 0);
-    if (senderPid > 0) {
-      // Which window that pid owns is only known by asking Hyprland; the
-      // answer comes back in focusSenderWindow(). The client list doesn't
-      // depend on who asked, so a lookup already running answers for the
-      // latest activation instead of being cut short and restarted.
-      senderWindowLookup.key = key;
-      senderWindowLookup.pid = senderPid;
-      if (!senderWindowLookup.running) senderWindowLookup.running = true;
-      return;
-    }
-    // This activation is the latest; a lookup still running for an earlier
-    // one must not pull focus back when it answers.
-    senderWindowLookup.key = "";
-    activateBySender(key);
-  }
-
-  function focusSenderWindow(key, pid, clientsJson): void {
-    if (key === "") return;
-    var clients = [];
-    try { clients = JSON.parse(clientsJson); } catch (e) {}
-    var window = clients.find(function(client) { return client.pid === pid; });
-    if (window) {
-      Hyprland.dispatch('hl.dsp.focus({ window = "address:' + window.address + '" })');
-      return;
-    }
-    activateBySender(key);
+    // The window the sender's pid owns comes first; Compositor drops this
+    // request if a later activation lands before Hyprland answers.
+    Compositor.focusWindow({ pid: Number(row.senderPid || 0) }, function() {
+      service.activateBySender(key);
+    });
   }
 
   function activateBySender(key): void {
@@ -953,17 +931,6 @@ Singleton {
   }
 
   Component.onCompleted: storePrepare.running = true
-
-  // The sender's windows, for activate(): Hyprland's clients carry their pid.
-  Process {
-    id: senderWindowLookup
-    property string key: ""
-    property int pid: 0
-    command: ["hyprctl", "-j", "clients"]
-    stdout: StdioCollector {
-      onStreamFinished: service.focusSenderWindow(senderWindowLookup.key, senderWindowLookup.pid, text)
-    }
-  }
 
   // --------------------------------------------------------------- server
   NotificationServer {
