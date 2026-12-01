@@ -144,6 +144,37 @@ Item {
     return out
   }
 
+  // What the keyboard moves across on this card: its buttons, or the snooze
+  // choices while that menu is open.
+  readonly property int columnCount: snoozeMenuOpen ? snoozeChoices.length : allDeeds.length
+
+  // A press on the card itself, by pointer or Enter: a shut stack in front of
+  // you is one card until you ask it to open, so the first press reveals the
+  // rest; anything else is activated.
+  function pressCard() {
+    if (!expanded && deckFront && groupCount > 1) groupToggled()
+    else activated()
+  }
+
+  function chooseSnooze(index) {
+    var choice = snoozeChoices[index]
+    snoozeMenuOpen = false
+    if (choice) snoozeRequested(choice.value)
+  }
+
+  // Enter on a column (-1 is the card). With the snooze menu open the columns
+  // are its choices, and Enter on the card just closes it.
+  function press(col) {
+    if (snoozeMenuOpen) { chooseSnooze(col); return }
+    if (col < 0) { pressCard(); return }
+    if (allDeeds[col]) doDeed(allDeeds[col])
+  }
+
+  // A number key: the nth button, while the buttons are what is showing.
+  function pressDeed(index) {
+    if (!snoozeMenuOpen && allDeeds[index]) doDeed(allDeeds[index])
+  }
+
   function doDeed(deed) {
     var kind = String(deed.kind || "")
     if (kind === "action") { actionInvoked(String(deed.value)); return }
@@ -799,10 +830,7 @@ Item {
             fontSize: Style.font.bodySmall
             horizontalPadding: Style.space(6)
             verticalPadding: Style.spacing.hairline
-            onClicked: {
-              card.snoozeMenuOpen = false
-              card.snoozeRequested(modelData.value)
-            }
+            onClicked: card.chooseSnooze(index)
           }
         }
       }
@@ -819,12 +847,7 @@ Item {
       cursorShape: Qt.PointingHandCursor
 
       onClicked: function(mouse) {
-        if (mouse.button === Qt.LeftButton) {
-          // A stack in front of you is one card until you ask it to open:
-          // the first click on the front card reveals the rest.
-          if (!card.expanded && card.deckFront && card.groupCount > 1) card.groupToggled()
-          else card.activated()
-        }
+        if (mouse.button === Qt.LeftButton) card.pressCard()
         else if (mouse.button === Qt.MiddleButton) card.dismissed()
         else card.snoozeMenuOpen = !card.snoozeMenuOpen
       }
