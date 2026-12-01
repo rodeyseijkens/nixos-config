@@ -3,6 +3,7 @@ import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Layouts
 import "../../../"
+import "../../../services"
 
 RowLayout {
   id: root
@@ -39,12 +40,7 @@ RowLayout {
       MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: {
-          if (ws != null)
-            ws.activate();
-          else
-            Hyprland.dispatch("workspace " + modelData);
-        }
+        onClicked: Compositor.focusWorkspace(modelData)
       }
     }
   }
