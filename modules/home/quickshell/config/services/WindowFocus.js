@@ -5,19 +5,19 @@
 // replaces the one before it: a click that lands while an earlier lookup is
 // still running gets the answer, and the earlier click is dropped.
 //
-// The compositor sits behind two calls, so tests run this headless with a fake
-// client list (tests/qml-tests/run.qml). Compositor.qml wires it to Hyprland:
-//   compositor.listClients()   make sure a client listing is on its way; it
-//                              lands in clientsListed(). Calling it while a
-//                              listing is running must not start another.
-//   compositor.dispatch(expr)  run an hl.dsp expression.
+// Hyprland sits behind two calls, so tests run this headless with a fake
+// client list (tests/qml-tests/run.qml). Compositor.qml wires them up:
+//   hyprland.listClients()   make sure a client listing is on its way; it
+//                            lands in clientsListed(). Calling it while a
+//                            listing is running must not start another.
+//   hyprland.dispatch(expr)  run an hl.dsp expression.
 
-function create(compositor) {
+function create(hyprland) {
   // The request the next client listing answers.
   var latest = null;
 
   function focusAddress(address) {
-    compositor.dispatch('hl.dsp.focus({ window = "address:' + address + '" })');
+    hyprland.dispatch('hl.dsp.focus({ window = "address:' + address + '" })');
   }
 
   function owns(request, client) {
@@ -41,12 +41,12 @@ function create(compositor) {
         return;
       }
       latest = { pid: pid, appClass: appClass, otherwise: fallback };
-      compositor.listClients();
+      hyprland.listClients();
     },
 
     focusWorkspace: function(id) {
       latest = null;
-      compositor.dispatch("hl.dsp.focus({ workspace = " + Math.floor(Number(id)) + " })");
+      hyprland.dispatch("hl.dsp.focus({ workspace = " + Math.floor(Number(id)) + " })");
     },
 
     // clientsJson: `hyprctl -j clients` output. Anything unreadable counts as
