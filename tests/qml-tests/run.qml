@@ -1,9 +1,10 @@
 // Unit tests for the shell modules that run without Quickshell (services/Lib.qml,
-// the elsewhen model) — headless via the qtdeclarative
+// services/WindowFocus.js, the elsewhen model) — headless via the qtdeclarative
 // `qml` runner: `nix develop tests -c qml-test`. The tests
 // cross the same interface callers do; expected values are hand-computed.
 import QtQml
 import "lib"
+import "../../modules/home/quickshell/config/services/WindowFocus.js" as WindowFocus
 import "../../modules/home/quickshell/config/plugins/panels/elsewhen/Model.js" as ElsewhenModel
 
 QtObject {
@@ -91,6 +92,75 @@ QtObject {
     expect("brightness 25%", Lib.brightnessPct(250, 1000), 25);
     expect("brightness 0%", Lib.brightnessPct(0, 1000), 0);
     expect("brightness 100%", Lib.brightnessPct(1000, 1000), 100);
+
+    // WindowFocus — driven through a fake compositor: listClients() only
+    // records that a listing was asked for, and the test lands it by hand.
+    // The expected hl.dsp expressions are the ones Hyprland 0.57 accepts.
+    function fakeCompositor() {
+      var fake = { listings: 0, dispatched: [] };
+      fake.listClients = function() { fake.listings++; };
+      fake.dispatch = function(expression) { fake.dispatched.push(expression); };
+      return fake;
+    }
+    var clients = JSON.stringify([
+      { address: "0xa", pid: 10, "class": "Slack", initialClass: "Slack", focusHistoryID: 4 },
+      { address: "0xb", pid: 20, "class": "firefox", initialClass: "firefox", focusHistoryID: 1 },
+      { address: "0xc", pid: 20, "class": "firefox", initialClass: "firefox", focusHistoryID: 0 },
+      { address: "0xd", pid: 30, "class": "spotify-wrapped", initialClass: "Spotify", focusHistoryID: -1 },
+      { address: "0xe", pid: 30, "class": "spotify-wrapped", initialClass: "Spotify", focusHistoryID: 6 }
+    ]);
+    var fallbacks;
+    function fallback(name) { return function() { fallbacks.push(name); }; }
+
+    var c = fakeCompositor(); var focus = WindowFocus.create(c); fallbacks = [];
+    focus.focusWindow({ pid: 10 }, fallback("slack"));
+    expect("pid asks for a listing", c.listings, 1);
+    focus.clientsListed(clients);
+    expect("pid focuses its window", c.dispatched.join("|"), 'hl.dsp.focus({ window = "address:0xa" })');
+    expect("pid match skips fallback", fallbacks.length, 0);
+
+    c = fakeCompositor(); focus = WindowFocus.create(c); fallbacks = [];
+    focus.focusWindow({ pid: 10 }, fallback("first"));
+    focus.focusWindow({ pid: 20 }, fallback("second"));
+    focus.clientsListed(clients);
+    expect("later click wins the race", c.dispatched.join("|"), 'hl.dsp.focus({ window = "address:0xc" })');
+    expect("earlier click is dropped", fallbacks.length, 0);
+    focus.clientsListed(clients);
+    expect("a second listing answers nothing", c.dispatched.length, 1);
+
+    c = fakeCompositor(); focus = WindowFocus.create(c); fallbacks = [];
+    focus.focusWindow({ pid: 10 }, fallback("pending"));
+    focus.focusWindow({ pid: 0 }, fallback("no pid"));
+    expect("no pid falls back at once", fallbacks.join("|"), "no pid");
+    expect("no pid asks for no listing", c.listings, 1);
+    focus.clientsListed(clients);
+    expect("no pid cancels the pending lookup", c.dispatched.length + "|" + fallbacks.length, "0|1");
+
+    c = fakeCompositor(); focus = WindowFocus.create(c); fallbacks = [];
+    focus.focusWindow({ pid: 99 }, fallback("windowless"));
+    focus.clientsListed(clients);
+    expect("windowless pid falls back", fallbacks.join("|") + "|" + c.dispatched.length, "windowless|0");
+    focus.focusWindow({ pid: 10 }, fallback("garbled"));
+    focus.clientsListed("hyprctl: no socket");
+    expect("unreadable listing falls back", fallbacks.join("|"), "windowless|garbled");
+
+    c = fakeCompositor(); focus = WindowFocus.create(c);
+    focus.focusWindow({ appClass: "FIREFOX" });
+    focus.clientsListed(clients);
+    expect("class match ignores case, newest window", c.dispatched.join("|"), 'hl.dsp.focus({ window = "address:0xc" })');
+    focus.focusWindow({ appClass: "spotify" });
+    focus.clientsListed(clients);
+    expect("initial class matches, history beats none", c.dispatched[1], 'hl.dsp.focus({ window = "address:0xe" })');
+    focus.focusWindow({ appClass: "discord" });
+    focus.clientsListed(clients);
+    expect("unknown class without fallback is a no-op", c.dispatched.length, 2);
+
+    c = fakeCompositor(); focus = WindowFocus.create(c); fallbacks = [];
+    focus.focusWindow({ pid: 10 }, fallback("pending"));
+    focus.focusWorkspace(3);
+    focus.clientsListed(clients);
+    expect("workspace switch", c.dispatched.join("|"), "hl.dsp.focus({ workspace = 3 })");
+    expect("workspace switch cancels the window lookup", fallbacks.length, 0);
 
     if (failures === 0) {
       console.log("ALL PASSED");

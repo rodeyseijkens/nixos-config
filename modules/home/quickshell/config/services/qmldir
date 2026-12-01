@@ -13,3 +13,4 @@ BarApi 1.0 BarApi.qml
 PanelHost 1.0 PanelHost.qml
 singleton CalendarEvents 1.0 CalendarEvents.qml
 PanelAnchor 1.0 PanelAnchor.qml
+singleton Compositor 1.0 Compositor.qml
