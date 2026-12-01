@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
-import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
@@ -9,6 +8,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "../../../"
+import "../../../services"
 
 // Media panel: now playing, transport controls, and per-source audio output.
 // Adapted from MEPPERDONAS/media-plus (MIT).
@@ -213,7 +213,7 @@ Item {
     var p = root.player
     var app = p ? String(p.desktopEntry || p.identity || "") : ""
     if (!app) return
-    Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "class:^(?i)" + app + "$"])
+    Compositor.focusWindow({ appClass: app })
   }
 
   implicitWidth: Style.space(400)
