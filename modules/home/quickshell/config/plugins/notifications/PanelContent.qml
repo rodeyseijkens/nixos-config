@@ -91,14 +91,12 @@ Item {
   PanelCursor {
     id: cursor
     stops: root.stops
-    // A card's columns are its buttons, or its snooze choices while that
-    // menu is open; both live on the delegate.
+    // A card says how many columns it has right now (Toast.columnCount).
     countOf: function(stop) {
       if (!stop) return 0
       if (stop.kind !== "card") return stop.count !== undefined ? stop.count : 1
       var item = root.cardItem(stop)
-      if (!item) return 0
-      return item.snoozeMenuOpen ? item.snoozeChoices.length : item.allDeeds.length
+      return item ? item.columnCount : 0
     }
     onMoved: {
       var stop = cursor.current
@@ -166,22 +164,9 @@ Item {
       return
     }
     if (stop.kind === "card") {
+      // The card's own press, the one a click makes (Toast.press).
       var item = cardItem(stop)
-      if (!item) return
-      if (item.snoozeMenuOpen) {
-        var choice = col >= 0 ? item.snoozeChoices[col] : null
-        item.snoozeMenuOpen = false
-        if (choice) item.snoozeRequested(choice.value)
-        return
-      }
-      if (col >= 0) {
-        if (item.allDeeds[col]) item.doDeed(item.allDeeds[col])
-        return
-      }
-      // Same as a click: a closed stack opens first, anything else is
-      // activated (focusing its window ends the panel's focus grab).
-      if (!item.expanded && item.deckFront && item.groupCount > 1) { item.groupToggled(); return }
-      item.activated()
+      if (item) item.press(col)
       return
     }
     if (stop.kind === "snooze") { NotificationService.unsnoozeSource(stop.key); return }
@@ -228,7 +213,7 @@ Item {
     if (!item) return
     if (t === "s") { toggleSnoozeMenu(); return }
     var n = "123456789".indexOf(t)
-    if (n >= 0 && !item.snoozeMenuOpen && n < item.allDeeds.length) item.doDeed(item.allDeeds[n])
+    if (n >= 0) item.pressDeed(n)
   }
 
   PanelKeyCatcher {
