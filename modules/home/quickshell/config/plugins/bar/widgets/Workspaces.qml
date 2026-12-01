@@ -62,7 +62,7 @@ RowLayout {
       MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: modelData.activate()
+        onClicked: Compositor.focusWorkspace(modelData.id)
       }
     }
   }
