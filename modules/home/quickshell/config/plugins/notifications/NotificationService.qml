@@ -78,13 +78,13 @@ Singleton {
 
   function groupCountFor(row): int {
     revision;
-    return lifecycle.groupCount(groupKeyFor(row));
+    return _lifecycle.groupCount(groupKeyFor(row));
   }
 
   // Every row of one source, dismissed for real: the sender is told, and the
   // cards leave the deck and the panel together.
   function closeGroup(row): void {
-    lifecycle.closeGroup(groupKeyFor(row));
+    _lifecycle.closeGroup(groupKeyFor(row));
   }
 
   function toggleGroupFor(row): void {
@@ -120,7 +120,7 @@ Singleton {
     if (next === dnd) return;
     quiet = Object.assign({}, quiet, { dnd: next });
     saveQuiet();
-    if (next) lifecycle.silenceWhere(function() { return true; });
+    if (next) silenceAll();
   }
 
   function sourceKey(row): string {
@@ -194,8 +194,12 @@ Singleton {
     return d.getTime() / 1000;
   }
 
+  function silenceAll(): void {
+    _lifecycle.silenceWhere(function() { return true; });
+  }
+
   function silenceSource(key): void {
-    lifecycle.silenceWhere(function(row) { return service.sourceKey(row) === key; });
+    _lifecycle.silenceWhere(function(row) { return service.sourceKey(row) === key; });
   }
 
   // The deck is pinned to the monitor a notification first landed on, so a
@@ -233,7 +237,9 @@ Singleton {
   property bool sharePromptDismissed: false
   property int layoutRevision: 0
 
-  readonly property var lifecycle: RowLifecycle.create({
+  // create() reads no QML property, so this binding runs once. A read added
+  // there would re-run it and drop every row the lifecycle holds.
+  readonly property var _lifecycle: RowLifecycle.create({
     display: {
       insert: function(row) {
         if (toasts.count === 0) service._deckScreen = service.focusedDisplayName;
@@ -280,7 +286,7 @@ Singleton {
   readonly property var heights: {
     layoutRevision;
     revision;
-    return lifecycle.heights();
+    return _lifecycle.heights();
   }
 
   readonly property var toastRows: {
@@ -296,8 +302,8 @@ Singleton {
   // transient one closes with the panel.
   property bool panelOpen: false
   onPanelOpenChanged: {
-    if (panelOpen) lifecycle.panelOpened()
-    else lifecycle.panelClosed()
+    if (panelOpen) _lifecycle.panelOpened()
+    else _lifecycle.panelClosed()
   }
 
   // The rows the deck still has to show. Rows taken up by the panel are
@@ -306,7 +312,7 @@ Singleton {
     revision;
     var out = []
     for (var i = 0; i < toasts.count; i++)
-      if (lifecycle.inDeck(toasts.get(i).key)) out.push(toasts.get(i))
+      if (_lifecycle.inDeck(toasts.get(i).key)) out.push(toasts.get(i))
     return out
   }
 
@@ -319,7 +325,7 @@ Singleton {
   // into the layout that placed it.
   readonly property var deckFrontKeys: {
     revision;
-    return lifecycle.deckFrontKeys();
+    return _lifecycle.deckFrontKeys();
   }
 
   readonly property var layout: {
@@ -335,7 +341,7 @@ Singleton {
       gap: Style.space(6),
       deckGap: Style.space(11),
       heightOf: function(key) {
-        return Math.max(1, service.lifecycle.height(key) || Style.space(72));
+        return Math.max(1, service._lifecycle.height(key) || Style.space(72));
       }
     });
   }
@@ -362,7 +368,7 @@ Singleton {
   }
 
   function rowFor(key): var {
-    return lifecycle.row(key);
+    return _lifecycle.row(key);
   }
 
   function toggleGroup(key): void {
@@ -382,7 +388,7 @@ Singleton {
 
   function actionsFor(key): var {
     refsRevision;
-    var ref = lifecycle.ref(key);
+    var ref = _lifecycle.ref(key);
     if (!ref || !ref.actions) return [];
     var out = [];
     for (var i = 0; i < Math.min(ref.actions.length, Security.MAX_ACTIONS); i++) {
@@ -402,7 +408,7 @@ Singleton {
   }
 
   function noteHeight(key, height): void {
-    if (lifecycle.noteHeight(key, height)) layoutRevision += 1;
+    if (_lifecycle.noteHeight(key, height)) layoutRevision += 1;
   }
 
   function durationFor(urgency, requested): int {
@@ -441,7 +447,7 @@ Singleton {
     for (var i = 0; i < keys.length; i++) next[keys[i]] = until;
     quiet = Object.assign({}, quiet, { snoozes: next });
     saveQuiet();
-    lifecycle.silenceWhere(function() { return true; });
+    silenceAll();
   }
 
   function dismissSharePrompt(): void {
@@ -492,7 +498,7 @@ Singleton {
   // --------------------------------------------------------------- arrival
   function handleNotification(notification): void {
     notification.tracked = true;
-    var arrival = lifecycle.arrive(notification, notification.id, function(key) {
+    var arrival = _lifecycle.arrive(notification, notification.id, function(key) {
       var row = Store.snapshot(notification, key, NotificationUrgency);
       row.duration = service.durationFor(notification.urgency, row.expireTimeout);
       return row;
@@ -504,7 +510,7 @@ Singleton {
     var expected = notification;
 
     notification.closed.connect(function() {
-      service.lifecycle.senderClosed(key, expected);
+      service._lifecycle.senderClosed(key, expected);
     });
 
     // replaces_id mutates this object in place. Re-snapshot once per burst.
@@ -513,12 +519,12 @@ Singleton {
       if (!queued)
         return;
       queued = false;
-      if (service.lifecycle.ref(key) !== expected)
+      if (service._lifecycle.ref(key) !== expected)
         return;
       service.handleNotification(expected);
     };
     var schedule = function() {
-      if (queued || service.lifecycle.ref(key) !== expected)
+      if (queued || service._lifecycle.ref(key) !== expected)
         return;
       queued = true;
       Qt.callLater(refresh);
@@ -537,15 +543,15 @@ Singleton {
   // notification with actions until someone dismisses it. A transient row
   // ("Copied to clipboard") closes instead of parking there.
   function expire(key): void {
-    lifecycle.expire(key);
+    _lifecycle.expire(key);
   }
 
   function dismiss(key): void {
-    lifecycle.dismiss(key);
+    _lifecycle.dismiss(key);
   }
 
   function clear(): void {
-    lifecycle.clear();
+    _lifecycle.clear();
   }
 
   // --------------------------------------------------------------- actions
@@ -577,14 +583,14 @@ Singleton {
   }
 
   function invokeAction(key, identifier): bool {
-    var ref = lifecycle.ref(key);
+    var ref = _lifecycle.ref(key);
     if (!ref || !ref.actions)
       return false;
     for (var i = 0; i < Math.min(ref.actions.length, Security.MAX_ACTIONS); i++) {
       if (String(ref.actions[i].identifier) !== String(identifier))
         continue;
       try { ref.actions[i].invoke(); } catch (e) { return false; }
-      lifecycle.activated(key);
+      _lifecycle.activated(key);
       return true;
     }
     return false;
@@ -596,7 +602,7 @@ Singleton {
     if (!actions || index < 0 || index >= actions.length)
       return false;
     Util.execArgv(actions[index].argv);
-    lifecycle.activated(key);
+    _lifecycle.activated(key);
     return true;
   }
 
@@ -609,7 +615,7 @@ Singleton {
   }
 
   function sendInlineReply(key, text): bool {
-    var ref = lifecycle.ref(key);
+    var ref = _lifecycle.ref(key);
     if (!ref || !ref.hasInlineReply || typeof ref.sendInlineReply !== "function") return false;
     ref.sendInlineReply(String(text));
     return true;
