@@ -263,9 +263,9 @@ Singleton {
       release: function(ref) { try { ref.tracked = false; } catch (e) {} }
     },
     later: function(fn) { Qt.callLater(fn); },
-    changed: function() {
+    changed: function(refs) {
       service.revision += 1;
-      service.refsRevision += 1;
+      if (refs) service.refsRevision += 1;
     }
   })
 

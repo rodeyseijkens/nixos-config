@@ -167,7 +167,7 @@ QtObject {
     // RowLifecycle — driven through fake ports: the display is a plain list,
     // the sender records what it was told, and later() queues until flush().
     function fakeNotifications() {
-      var f = { list: [], told: [], released: [], queued: [], changes: 0 };
+      var f = { list: [], told: [], released: [], queued: [], changes: 0, refChanges: 0 };
       f.display = {
         insert: function(row) { f.list.unshift({ key: row.key, summary: row.summary, duration: row.duration }); },
         update: function(key, row) {
@@ -181,7 +181,7 @@ QtObject {
         release: function(ref) { f.released.push(ref.name); }
       };
       f.later = function(fn) { f.queued.push(fn); };
-      f.changed = function() { f.changes++; };
+      f.changed = function(refs) { f.changes++; if (refs) f.refChanges++; };
       f.flush = function() { var queued = f.queued; f.queued = []; queued.forEach(function(fn) { fn(); }); };
       f.shown = function() { return f.list.map(function(item) { return item.summary; }).join("|"); };
       return f;
@@ -212,11 +212,12 @@ QtObject {
     expect("a muted replace removes the row", f.shown(), "two");
     expect("a muted replace tells the sender nothing", f.told.length, 0);
     expect("a muted replace releases the object", f.released.join("|"), "a|a2");
-
     f = fakeNotifications(); rows = RowLifecycle.create(f);
     var plain = arrive(rows, sender("plain"), 10, "plain");
     var copied = arrive(rows, sender("copied"), 11, "copied", { transient: true, groupKey: "toast:x" });
+    var refChangesBefore = f.refChanges;
     rows.expire(plain.key);
+    expect("expiry leaves the sender objects alone", f.refChanges, refChangesBefore);
     expect("an expired row stays listed", f.shown(), "copied|plain");
     expect("an expired row leaves the deck", rows.inDeck(plain.key), false);
     expect("an expired row stops its clock", f.list[1].duration, 0);
