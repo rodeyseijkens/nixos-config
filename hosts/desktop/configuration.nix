@@ -4,6 +4,7 @@
 
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
+  boot.kernelVariant = "cachyos";
 
   # Aarambh boot menu on the desktop ESP. The work ESP is listed by PARTUUID.
   aarambh = {
