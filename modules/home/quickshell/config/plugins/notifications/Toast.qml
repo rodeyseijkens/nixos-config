@@ -148,14 +148,18 @@ Item {
   // choices while that menu is open.
   readonly property int columnCount: snoozeMenuOpen ? snoozeChoices.length : allDeeds.length
 
-  // A press on the card itself, by pointer or Enter: a shut stack in front of
-  // you is one card until you ask it to open, so the first press reveals the
-  // rest; anything else is activated.
+  // A stack in front of you is one card until you ask it to open: its front
+  // card draws the edges of the rest, and pressing it opens the stack.
+  readonly property bool shutStack: !expanded && deckFront && groupCount > 1
+
+  // A press on the card itself, by pointer or Enter: a shut stack opens,
+  // anything else is activated.
   function pressCard() {
-    if (!expanded && deckFront && groupCount > 1) groupToggled()
+    if (shutStack) groupToggled()
     else activated()
   }
 
+  // A snooze length from the card's menu, which closes it either way.
   function chooseSnooze(index) {
     var choice = snoozeChoices[index]
     snoozeMenuOpen = false
@@ -308,8 +312,7 @@ Item {
   // behind are paragraphs of the same deck, not messages anyone reads until
   // it opens; drawing their edges here keeps them opaque and legible instead
   // of letting the translucent card surface show the desktop through.
-  readonly property int peeks: !expanded && deckFront && groupCount > 1
-    ? Math.min(2, groupCount - 1) : 0
+  readonly property int peeks: shutStack ? Math.min(2, groupCount - 1) : 0
   readonly property color stackFill: Qt.rgba(Commons.Color.notifications.background.r,
     Commons.Color.notifications.background.g, Commons.Color.notifications.background.b, 1)
   // Card chrome is neutral, not the theme accent: an accent outline around
