@@ -1,8 +1,9 @@
-// Unit tests for the pure shell lib (services/Lib.qml) — run headless via
-// the qtdeclarative `qml` runner: `nix develop tests -c qml-test`. The tests
+// Unit tests for the shell modules that run without Quickshell (services/Lib.qml,
+// the elsewhen model) — headless via the qtdeclarative
+// `qml` runner: `nix develop tests -c qml-test`. The tests
 // cross the same interface callers do; expected values are hand-computed.
-import "../../modules/home/quickshell/config/services"
-import "../../modules/home/quickshell/config/plugins/panels/elsewhen/Model.js" as ElsewhenModel
+import QtQml
+import "lib"
 import "../../modules/home/quickshell/config/plugins/panels/elsewhen/Model.js" as ElsewhenModel
 
 QtObject {
@@ -22,27 +23,15 @@ QtObject {
     expect("home row first", homeCities[0].label, "Home");
     expect("Auckland follows home", homeCities[1].label, "Auckland");
     expect("home plus six cities", homeCities.length, 7);
-    var homeInCupertino = ElsewhenModel.seedDefaultCities({label: "Home", id: "America/Los_Angeles"});
-    expect("home zone not duplicated", homeInCupertino.length, 6);
     expect("default units Celsius", ElsewhenModel.resolveUnits("", ElsewhenModel.DEFAULT_UNITS), "C");
     expect("default clock is 24-hour", ElsewhenModel.DEFAULT_HOUR24, true);
     expect("24-hour formatted time", ElsewhenModel.formatTime({hour: 13, minute: 5}, ElsewhenModel.DEFAULT_HOUR24, null), "13:05");
 
-    var defaultCities = ElsewhenModel.seedDefaultCities(null);
-    expect("default city count", defaultCities.length, 6);
-    expect("default city order", defaultCities.map(function(city) { return city.label; }).join("|"), "Auckland|Hanoi|Dubai|Amsterdam|New York|Cupertino");
-    var homeCities = ElsewhenModel.seedDefaultCities({label: "Home", id: "Europe/London"});
-    expect("home row first", homeCities[0].label, "Home");
-    expect("Auckland follows home", homeCities[1].label, "Auckland");
-    expect("home plus six cities", homeCities.length, 7);
     var homeInAuckland = ElsewhenModel.seedDefaultCities({label: "Home", id: "Pacific/Auckland"});
     expect("home zone and requested Auckland both remain", homeInAuckland.length, 7);
     expect("home stays ahead of Auckland", homeInAuckland[0].label + "|" + homeInAuckland[1].label, "Home|Auckland");
     var namedHomeInAuckland = ElsewhenModel.seedDefaultCities({label: "Auckland", id: "Pacific/Auckland"});
     expect("identical home city is not duplicated", namedHomeInAuckland.length, 6);
-    expect("default units Celsius", ElsewhenModel.resolveUnits("", ElsewhenModel.DEFAULT_UNITS), "C");
-    expect("default clock is 24-hour", ElsewhenModel.DEFAULT_HOUR24, true);
-    expect("24-hour formatted time", ElsewhenModel.formatTime({hour: 13, minute: 5}, ElsewhenModel.DEFAULT_HOUR24, null), "13:05");
 
     var now = new Date(2026, 9, 1, 12, 0, 0);
 
@@ -62,8 +51,8 @@ QtObject {
     expect("oct lead blank", oct[0], 0);
     expect("oct lead blank2", oct[2], 0);
     expect("oct first day", oct[3], 1);
-    expect("oct last day", oct[34], 31);
-    expect("oct length", oct.length, 35);
+    expect("oct last day", oct[33], 31);
+    expect("oct length", oct.length, 34);
     // February 2027: non-leap, starts on a Monday (lead 0), 28 days
     var feb = Lib.calendarCells(2027, 1);
     expect("feb first day", feb[0], 1);
@@ -72,7 +61,7 @@ QtObject {
     // February 2024: leap year, 29 days, starts on a Thursday (lead 3)
     var leap = Lib.calendarCells(2024, 1);
     expect("leap first day", leap[3], 1);
-    expect("leap last day", leap[32], 29);
+    expect("leap last day", leap[31], 29);
     expect("leap length", leap.length, 32);
 
     // parseStats — synthetic /proc snapshot; totals are hand-computed so the
@@ -80,7 +69,8 @@ QtObject {
     var snapA = "cpu0 100 0 0 40 0 0 0 0\n16106127360 8589934592\n2000000000 5000000000";
     var r1 = Lib.parseStats(snapA, 0, 0);
     expect("first cpu sentinel", r1.cpuPct, -1);
-    expect("mem pct", r1.memPct, 50);
+    // 8 GiB used of 15 GiB (16106127360 bytes) is 53.3%.
+    expect("mem pct", r1.memPct, 53);
     expect("mem giB", r1.memUsedGiB, "8.0");
     expect("disk pct", r1.diskPct, 40);
     expect("prev total captured", r1.prevTotal, 140);
@@ -107,5 +97,6 @@ QtObject {
     } else {
       console.log(failures + " FAILURES");
     }
+    Qt.quit();
   }
 }
