@@ -243,9 +243,26 @@
     '';
     qml-test = pkgs.writeShellScriptBin "qml-test" ''
       set -euo pipefail
-      OUT=$(${pkgs.qt6.qtdeclarative}/bin/qml "${parentFlake}/tests/qml-tests/run.qml" 2>&1 || true)
+      # Plain qml cannot load Quickshell's plugins, and services/qmldir names
+      # singletons that need them, so Lib.qml runs from a staged copy with a
+      # qmldir of its own (qml-tests/lib). The stage keeps the repo layout for
+      # run.qml's relative imports.
+      # It runs the checkout it is called from, or the repo given as $1.
+      REPO="''${1:-$(${pkgs.git}/bin/git rev-parse --show-toplevel)}"
+      STAGE=$(mktemp -d)
+      trap 'rm -rf "''${STAGE}"' EXIT
+      mkdir -p "''${STAGE}/modules/home/quickshell"
+      cp -r "''${REPO}/tests" "''${STAGE}/tests"
+      cp -r "''${REPO}/modules/home/quickshell/config" "''${STAGE}/modules/home/quickshell/config"
+      chmod -R u+w "''${STAGE}"
+      cp "''${STAGE}/modules/home/quickshell/config/services/Lib.qml" "''${STAGE}/tests/qml-tests/lib/Lib.qml"
+      # Qt logs to the journal when stderr is not a terminal; the verdict
+      # below reads stderr. Only the runner's own Qt modules are imported.
+      OUT=$(QT_FORCE_STDERR_LOGGING=1 QT_QPA_PLATFORM=offscreen \
+        QML2_IMPORT_PATH="${pkgs.qt6.qtdeclarative}/lib/qt-6/qml" QML_IMPORT_PATH= \
+        timeout 60 ${pkgs.qt6.qtdeclarative}/bin/qml "''${STAGE}/tests/qml-tests/run.qml" 2>&1 || true)
       echo "''${OUT}"
-      if echo "''${OUT}" | grep -q FAIL; then
+      if echo "''${OUT}" | grep -q FAIL || ! echo "''${OUT}" | grep -q "ALL PASSED"; then
         echo "qml-test: FAIL"
         exit 1
       fi
@@ -264,7 +281,7 @@
         echo "  luals-check-hypr <cfg> <schema>  type-check against real hl.meta.lua (no mocks)"
         echo "  qml-check [config-dir]  lint quickshell QML (default: ../modules/home/quickshell/config)"
         echo "  qml-regen [config-dir]  regenerate the repo Colors.qml dev copy from tokens.nix"
-        echo "  qml-test                run the pure-lib unit tests (tests/qml-tests)"
+        echo "  qml-test [repo]         run the headless QML unit tests (tests/qml-tests)"
         echo "  hyprvalidate --help     hyprvalidate tool"
         echo ""
         echo "Available hosts: desktop, desktop-work, desktop-office"
