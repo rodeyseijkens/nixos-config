@@ -65,7 +65,6 @@
     then {
       monitors = config.monitors.hyprland.config;
       workspaces = config.monitors.hyprland.workspaces;
-      windowrules = config.monitors.hyprland.windowrules;
     }
     else defaultMonitorConfig;
 
@@ -276,8 +275,11 @@ in {
         # workspace to monitor assignments (Lua hl.workspace_rule format)
         workspace_rule = monitorConfig.workspaces;
 
-        # workspace window rules (Lua format)
-        window_rule = defaultMonitorConfig.windowrules ++ monitorConfig.windowrules;
+        # workspace window rules (Lua format): the defaults, plus the host's own
+        # rules when it sets a monitor config. Without one, the defaults go in once.
+        window_rule =
+          defaultMonitorConfig.windowrules
+          ++ lib.optionals config.monitors.hyprland.enable config.monitors.hyprland.windowrules;
 
         # Bezier curves (hl.curve) — must precede the hl.animation calls below.
         curve = [
