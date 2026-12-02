@@ -204,8 +204,8 @@
       # Seam enforcement: local popups use ScreenPopup.qml; only the bar and
       # upstream Ui overlay primitives are separately allowlisted.
       SEAM_VIOLATIONS=$(
-        grep -rlE 'ExclusionMode\.Ignore' "''${STAGE}" --include='*.qml' | grep -vE 'ScreenPopup\.qml|Ui/(OverlayWindow|KeyboardPanel|SpeedTestOverlay)\.qml|plugins/bar/widgets/resonance/MediaWidget\.qml' || true
-        grep -rl 'PanelWindow' "''${STAGE}" --include='*.qml' | grep -vE 'ScreenPopup\.qml|plugins/bar/Bar\.qml|Ui/(OverlayWindow|KeyboardPanel|SpeedTestOverlay)\.qml|plugins/bar/widgets/resonance/MediaWidget\.qml' || true
+        grep -rlE 'ExclusionMode\.Ignore' "''${STAGE}" --include='*.qml' | grep -vE 'ScreenPopup\.qml|Ui/(OverlayWindow|SpeedTestOverlay)\.qml|plugins/bar/widgets/resonance/MediaWidget\.qml' || true
+        grep -rl 'PanelWindow' "''${STAGE}" --include='*.qml' | grep -vE 'ScreenPopup\.qml|plugins/bar/Bar\.qml|Ui/(OverlayWindow|SpeedTestOverlay)\.qml|plugins/bar/widgets/resonance/MediaWidget\.qml' || true
         sort -u
       )
       if [ -n "''${SEAM_VIOLATIONS}" ]; then

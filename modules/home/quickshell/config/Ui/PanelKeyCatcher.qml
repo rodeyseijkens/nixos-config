@@ -5,19 +5,16 @@ import QtQuick
 // (focusSection, selectedIndex, action rules) while the boilerplate
 // key handling lives here.
 //
-// Usage:
-//   Common.KeyboardPanel {
-//     ...
-//     PanelKeyCatcher {
-//       anchors.fill: parent
-//       onMoveRequested: function(dx, dy) { root.moveCursor(dx, dy) }
-//       onActivateRequested: root.activateCursor()
-//       onCloseRequested: root.close()
-//       onDeleteRequested: root.deleteSelected()
-//       onTextKey: function(t, modifiers) { if (t === "r") root.refresh() }
+// Usage, inside the panel's root item:
+//   PanelKeyCatcher {
+//     anchors.fill: parent
+//     onMoveRequested: function(dx, dy) { root.moveCursor(dx, dy) }
+//     onActivateRequested: root.activateCursor()
+//     onCloseRequested: root.close()
+//     onDeleteRequested: root.deleteSelected()
+//     onTextKey: function(t, modifiers) { if (t === "r") root.refresh() }
 //
-//       Column { ... panel content ... }
-//     }
+//     Column { ... panel content ... }
 //   }
 //
 // Keys.priority: Keys.BeforeItem means this handler gets keys first,
