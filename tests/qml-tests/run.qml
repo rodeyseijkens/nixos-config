@@ -1,5 +1,6 @@
 // Unit tests for the shell modules that run without Quickshell (services/Lib.qml,
-// services/WindowFocus.js, notifications/RowLifecycle.js, the elsewhen model),
+// services/WindowFocus.js, notifications/RowLifecycle.js, Ui/PanelCursor.qml,
+// the elsewhen model),
 // headless via the qtdeclarative `qml` runner: `nix develop tests -c qml-test`.
 // The tests cross the same interface callers do; expected values are
 // hand-computed.
@@ -10,6 +11,9 @@ import "../../modules/home/quickshell/config/plugins/notifications/RowLifecycle.
 import "../../modules/home/quickshell/config/plugins/panels/elsewhen/Model.js" as ElsewhenModel
 
 QtObject {
+  id: suite
+  property Component panelCursor: Component { PanelCursor {} }
+
   Component.onCompleted: {
     var failures = 0;
     function expect(name, actual, expected) {
@@ -298,6 +302,75 @@ QtObject {
     rows.clear();
     expect("clear empties the list", f.list.length + "|" + rows.keys().length, "0|0");
     expect("clear dismisses every sender", f.told.slice(1).sort().join("|"), "loud2:dismissed|loud:dismissed");
+
+    // PanelCursor — the keyboard cursor the notifications, audio and
+    // bluetooth panels share, driven the way their key handlers drive it.
+    // What each cursor handed back as a sideways move it could not make.
+    var blocked = [];
+    function cursorOver(stops) {
+      var made = suite.panelCursor.createObject(null, { stops: stops });
+      blocked = [];
+      made.sidewaysBlocked.connect(function(stop, dx) { blocked.push(stop.id + ":" + dx); });
+      return made;
+    }
+    function where(cur) { return cur.cursorId + "@" + cur.cursorCol; }
+    var abc = [{ id: "a" }, { id: "b" }, { id: "c" }];
+
+    var cur = cursorOver(abc);
+    expect("a panel cursor opens hidden", where(cur) + "|" + cur.index, "@0|-1");
+    cur.stops = [{ id: "x" }].concat(abc);
+    expect("a hidden cursor stays hidden when rows change", cur.cursorId, "");
+    expect("waking shows the cursor", cur.wake("b") + "|" + where(cur), "true|b@0");
+    expect("waking a shown cursor does nothing", cur.wake("c") + "|" + where(cur), "false|b@0");
+    cur = cursorOver(abc);
+    cur.wake("gone");
+    expect("waking on a missing stop shows the first", where(cur), "a@0");
+    cur = cursorOver([]);
+    expect("nothing to wake on", cur.wake("a") + "|" + cur.cursorId, "false|");
+
+    cur = cursorOver(abc);
+    cur.select("c"); cur.moveRow(1);
+    expect("down stops at the last row", where(cur), "c@0");
+    cur.moveRow(-1); cur.moveRow(-1); cur.moveRow(-1);
+    expect("up stops at the first row", where(cur), "a@0");
+    cur.last();
+    expect("last", where(cur), "c@0");
+
+    cur = cursorOver([{ id: "dev", count: 2 }, { id: "card", home: -1, count: 2 }]);
+    cur.select("dev"); cur.moveCol(1);
+    expect("right moves to the second column", where(cur), "dev@1");
+    cur.moveCol(1);
+    expect("right past the last column is handed back", where(cur) + "|" + blocked.join(","), "dev@1|dev:1");
+    cur.moveRow(1);
+    expect("a row selectable before its buttons starts on itself", where(cur), "card@-1");
+    cur.moveCol(-1);
+    expect("left past the row itself is handed back", where(cur) + "|" + blocked.join(","), "card@-1|dev:1,card:-1");
+    cur.select("dev", 5);
+    expect("a column out of range clamps", where(cur), "dev@1");
+
+    cur = cursorOver(abc);
+    cur.select("b");
+    cur.stops = [{ id: "c" }, { id: "a" }, { id: "b" }];
+    expect("the cursor follows its stop when rows reorder", where(cur) + "|" + cur.index, "b@0|2");
+    cur.stops = [{ id: "c" }, { id: "a" }, { id: "z" }, { id: "y" }];
+    expect("a removed stop hands the cursor to the one in its place", where(cur), "z@0");
+    cur.select("y");
+    cur.stops = [{ id: "c" }, { id: "a" }];
+    expect("removing the last stop moves the cursor up", where(cur), "a@0");
+
+    cur = cursorOver([{ id: "dev", count: 2 }]);
+    cur.select("dev", 1);
+    cur.stops = [{ id: "dev", count: 1 }];
+    expect("a row losing its button pulls the cursor in", where(cur), "dev@0");
+    cur.stops = [];
+    expect("no rows hides the cursor", where(cur), "@0");
+    cur.stops = abc;
+    expect("rows coming back leave it hidden", cur.cursorId, "");
+
+    cur = cursorOver([{ id: "card", home: -1 }]);
+    cur.countOf = function(stop) { return 3; };
+    cur.select("card", 2);
+    expect("countOf decides a row's columns", where(cur), "card@2");
 
     if (failures === 0) {
       console.log("ALL PASSED");

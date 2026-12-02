@@ -243,10 +243,10 @@
     '';
     qml-test = pkgs.writeShellScriptBin "qml-test" ''
       set -euo pipefail
-      # Plain qml cannot load Quickshell's plugins, and services/qmldir names
-      # singletons that need them, so Lib.qml runs from a staged copy with a
-      # qmldir of its own (qml-tests/lib). The stage keeps the repo layout for
-      # run.qml's relative imports.
+      # Plain qml cannot load Quickshell's plugins, and the services and Ui
+      # qmldirs name types that need them, so Lib.qml and PanelCursor.qml run
+      # from staged copies with a qmldir of their own (qml-tests/lib). The
+      # stage keeps the repo layout for run.qml's relative imports.
       # It runs the checkout it is called from, or the repo given as $1.
       REPO="''${1:-$(${pkgs.git}/bin/git rev-parse --show-toplevel)}"
       STAGE=$(mktemp -d)
@@ -256,6 +256,7 @@
       cp -r "''${REPO}/modules/home/quickshell/config" "''${STAGE}/modules/home/quickshell/config"
       chmod -R u+w "''${STAGE}"
       cp "''${STAGE}/modules/home/quickshell/config/services/Lib.qml" "''${STAGE}/tests/qml-tests/lib/Lib.qml"
+      cp "''${STAGE}/modules/home/quickshell/config/Ui/PanelCursor.qml" "''${STAGE}/tests/qml-tests/lib/PanelCursor.qml"
       # Qt logs to the journal when stderr is not a terminal; the verdict
       # below reads stderr. Only the runner's own Qt modules are imported.
       OUT=$(QT_FORCE_STDERR_LOGGING=1 QT_QPA_PLATFORM=offscreen \
