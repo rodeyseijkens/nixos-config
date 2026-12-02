@@ -538,6 +538,8 @@ Item {
             id: powerSwitch
             checked: root.anyAudible
             hasCursor: cursor.at("header")
+            // Home can land here from a stream scrolled far below.
+            onHasCursorChanged: if (hasCursor) root.ensureCursorVisible(heroItem)
             foreground: root.foreground
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
