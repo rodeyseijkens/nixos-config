@@ -1,8 +1,4 @@
-{
-  inputs,
-  pkgs,
-  ...
-}: {
+{pkgs, ...}: {
   hardware = {
     graphics = {
       enable = true;
@@ -11,7 +7,6 @@
         libva-vdpau-driver
         libvdpau
         libvdpau-va-gl
-        nvidia-vaapi-driver
         vdpauinfo
         libva
         libva-utils
