@@ -1,9 +1,9 @@
 import QtQuick
 
 // Drop-in key dispatcher for keyboard-driven panels. Wraps panel content
-// and emits semantic signals so each panel keeps its own state machine
-// (focusSection, selectedIndex, action rules) while the boilerplate
-// key handling lives here.
+// and emits semantic signals, so the boilerplate key handling lives here
+// and each panel only decides what a key does: most move a PanelCursor,
+// a few keep their own state.
 //
 // Usage, inside the panel's root item:
 //   PanelKeyCatcher {
