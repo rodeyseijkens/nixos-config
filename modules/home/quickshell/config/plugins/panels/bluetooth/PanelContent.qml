@@ -127,8 +127,12 @@ Item {
     stops: root.stops
   }
 
+  // The first key shows the cursor on the first device, or on the switch
+  // when there is none.
   function wakeCursor() {
-    return cursor.wake(stops.length > 1 ? stops[1].id : "header")
+    for (var i = 0; i < stops.length; i++)
+      if (stops[i].address !== undefined) return cursor.wake(stops[i].id)
+    return cursor.wake("header")
   }
 
   readonly property string toggleHint: root.adapter && root.adapter.enabled ? I18n.t("bluetooth.turnOff") : I18n.t("bluetooth.turnOn")
