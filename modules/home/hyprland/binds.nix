@@ -1,5 +1,6 @@
 {
   config,
+  osConfig,
   lib,
   ...
 }: let
@@ -34,6 +35,11 @@
   terminal = "ghostty";
   filebrowser = "nautilus";
 
+  # SUPER SHIFT+D opens chat and games, but only the ones this host installs.
+  chatAndGames =
+    lib.optional config.modules.vesktop.enable "vesktop"
+    ++ lib.optional osConfig.core.steam.enable "steam";
+
   inherit (lib.generators) mkLuaInline;
 in {
   wayland.windowManager.hyprland.settings = {
@@ -45,7 +51,6 @@ in {
         (bind "SUPER ALT, Return" (exec "[fullscreen] ${terminal}"))
         (bind "SUPER, B" (exec "${browser}"))
         (bind "SUPER, E" (exec "${filebrowser}"))
-        (bind "SUPER SHIFT, D" (exec "vesktop & steam"))
 
         # window management
         (bind "SUPER, Q" closeactive)
@@ -174,6 +179,9 @@ in {
       ]
       ++ lib.optionals (config.modules.defaultBrowser == "google-chrome") [
         (bind "SUPER SHIFT, B" (exec "zen-beta"))
+      ]
+      ++ lib.optionals (chatAndGames != []) [
+        (bind "SUPER SHIFT, D" (exec (lib.concatStringsSep " & " chatAndGames)))
       ];
   };
 }
