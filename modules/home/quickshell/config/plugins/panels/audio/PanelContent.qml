@@ -189,20 +189,29 @@ Item {
   onRawAudioSinksChanged: if (rawAudioSinks.length > 0) cachedAudioSinks = rawAudioSinks
   onRawAudioSourcesChanged: if (rawAudioSources.length > 0) cachedAudioSources = rawAudioSources
 
-  // Single cursor model shared by keyboard and mouse. Sections:
-  //   "output"  — output slider + sink device list
-  //   "input"   — input slider + source device list
-  //   "streams" — per-app playback streams
-  // selectedIndex semantics within a section:
-  //   -1            → on the slider row (h/l adjusts volume, m/Enter mute)
-  //   0..N-1        → on the Nth device/stream row
-  property string focusSection: "output"
-  property int selectedIndex: -1
-  property bool cursorActive: false
+  // The keyboard cursor, shared with the mouse (see Ui/PanelCursor.qml).
+  // Top to bottom: the hero mute switch, the output slider and its devices,
+  // the input slider and its devices, then the app streams. It opens hidden;
+  // the first key press shows it on the output slider.
+  readonly property var stops: {
+    var out = [{ id: "header" }, { id: "output", kind: "output" }]
+    for (var i = 0; i < displayAudioSinks.length; i++)
+      out.push({ id: "sink:" + displayAudioSinks[i].id, kind: "sink", row: displayAudioSinks[i] })
+    if (source) out.push({ id: "input", kind: "input" })
+    for (var j = 0; j < displayAudioSources.length; j++)
+      out.push({ id: "source:" + displayAudioSources[j].id, kind: "source", row: displayAudioSources[j] })
+    for (var k = 0; k < displayAudioStreams.length; k++)
+      out.push({ id: "stream:" + displayAudioStreams[k].id, kind: "stream", row: displayAudioStreams[k] })
+    return out
+  }
 
-  // "header" is a virtual section for the hero output mute toggle; it sits
-  // above the output section so the speaker can be muted from the keyboard.
-  readonly property bool headerHasCursor: cursorActive && focusSection === "header"
+  PanelCursor {
+    id: cursor
+    stops: root.stops
+    // Left and Right turn the volume of the slider or stream under the cursor.
+    onSidewaysBlocked: function(stop, dx) { root.adjustVolume(stop, dx * 0.05) }
+  }
+
   readonly property bool hasOutput: !!(volumeSink && volumeSink.audio)
   readonly property bool hasInput: !!(source && source.audio) || (inputViaWpctl && UntypedInput.known)
   readonly property bool anyAudible: (hasOutput && !outputMuted) || (hasInput && !inputMuted)
@@ -215,106 +224,40 @@ Item {
     ? Style.selectedFillFor(foreground, Commons.Color.accent)
     : "transparent"
 
-  function sectionCount(section) {
-    if (section === "output") return displayAudioSinks.length
-    if (section === "input") return displayAudioSources.length
-    if (section === "streams") return displayAudioStreams.length
-    return 0
-  }
-
-  function sectionVisible(section) {
-    if (section === "output") return true
-    if (section === "input") return displayAudioSources.length > 0 || !!source
-    if (section === "streams") return displayAudioStreams.length > 0
-    return false
-  }
-
-  function sectionHasSlider(section) {
-    if (section === "output") return true
-    if (section === "input") return !!source
-    return false
-  }
-
-  readonly property var visibleSections: {
-    var list = []
-    if (sectionVisible("output")) list.push("output")
-    if (sectionVisible("input")) list.push("input")
-    if (sectionVisible("streams")) list.push("streams")
-    return list
-  }
-
-  function moveCursor(delta) {
-    var sections = visibleSections
-    if (sections.length === 0) return
-    if (focusSection === "header") {
-      if (delta > 0) { focusSection = sections[0]; selectedIndex = sectionHasSlider(sections[0]) ? -1 : 0 }
-      return
-    }
-    var sIdx = sections.indexOf(focusSection)
-    if (sIdx < 0) { focusSection = sections[0]; selectedIndex = sectionHasSlider(focusSection) ? -1 : 0; return }
-
-    var idx = selectedIndex
-    var max = sectionCount(focusSection) - 1
-    var hasSlider = sectionHasSlider(focusSection)
-    var floor = hasSlider ? -1 : 0
-
-    if (delta > 0) {
-      if (idx < max) { selectedIndex = idx + 1; return }
-      if (sIdx < sections.length - 1) {
-        focusSection = sections[sIdx + 1]
-        selectedIndex = sectionHasSlider(focusSection) ? -1 : 0
-      }
-    } else {
-      if (idx > floor) { selectedIndex = idx - 1; return }
-      if (sIdx > 0) {
-        focusSection = sections[sIdx - 1]
-        var prevMax = sectionCount(focusSection) - 1
-        selectedIndex = prevMax >= 0 ? prevMax : (sectionHasSlider(focusSection) ? -1 : 0)
-      } else {
-        focusSection = "header"
-      }
-    }
-  }
-
-  function setHeaderCursor() {
-    cursorActive = true
-    focusSection = "header"
-    selectedIndex = -1
-  }
-
-  function adjustVolume(delta) {
-    if (focusSection === "output" && selectedIndex === -1) {
-      setOutputVolume(outputVolume + delta)
-      return
-    }
-    if (focusSection === "input" && selectedIndex === -1) {
-      setInputVolume(inputVolume + delta)
-      return
-    }
-    if (focusSection === "streams" && selectedIndex >= 0 && selectedIndex < displayAudioStreams.length) {
-      var s = nodeFor(displayAudioStreams[selectedIndex])
+  function adjustVolume(stop, delta) {
+    if (!stop) return
+    if (stop.kind === "output") setOutputVolume(outputVolume + delta)
+    else if (stop.kind === "input") setInputVolume(inputVolume + delta)
+    else if (stop.kind === "stream") {
+      var s = nodeFor(stop.row)
       if (s && s.audio) s.audio.volume = Math.max(0, Math.min(1.5, s.audio.volume + delta))
     }
   }
 
   function activateCursor() {
-    if (focusSection === "header") { toggleAllMuted(); return }
-    if (focusSection === "output") {
-      if (selectedIndex === -1) { toggleOutputMute(); return }
-      var sinkNode = nodeFor(displayAudioSinks[selectedIndex])
-      if (sinkNode) setDefaultSink(sinkNode)
-      return
-    }
-    if (focusSection === "input") {
-      if (selectedIndex === -1) { toggleInputMute(); return }
-      var src = nodeFor(displayAudioSources[selectedIndex])
-      if (src) setDefaultSource(src)
-      return
-    }
-    if (focusSection === "streams" && selectedIndex >= 0) {
-      var st = nodeFor(displayAudioStreams[selectedIndex])
-      if (st && st.audio) st.audio.muted = !st.audio.muted
-    }
+    var stop = cursor.current
+    if (!stop) return
+    if (stop.kind === "output") toggleOutputMute()
+    else if (stop.kind === "input") toggleInputMute()
+    else if (stop.kind === "sink") { var sinkNode = nodeFor(stop.row); if (sinkNode) setDefaultSink(sinkNode) }
+    else if (stop.kind === "source") { var src = nodeFor(stop.row); if (src) setDefaultSource(src) }
+    else if (stop.kind === "stream") toggleStreamMute(stop.row)
+    else if (stop.id === "header") toggleAllMuted()
+  }
+
+  // 'm' mutes what the cursor is on: a stream, the microphone from the input
+  // slider or its devices, the speaker from anywhere else.
+  function muteAtCursor() {
+    var stop = cursor.current
+    if (!stop) return
+    if (stop.kind === "stream") toggleStreamMute(stop.row)
+    else if (stop.kind === "input" || stop.kind === "source") toggleInputMute()
+    else toggleOutputMute()
+  }
+
+  function toggleStreamMute(row) {
+    var s = nodeFor(row)
+    if (s && s.audio) s.audio.muted = !s.audio.muted
   }
 
   onAudioSinksChanged: scheduleDisplayAudioModelRefresh()
@@ -323,9 +266,6 @@ Item {
 
   Component.onCompleted: {
     refreshDisplayAudioModels()
-    focusSection = "output"
-    selectedIndex = -1
-    cursorActive = false
     Qt.callLater(resetScroll)
   }
 
@@ -349,7 +289,6 @@ Item {
     displayAudioSinks = rowSnapshot(audioSinks)
     displayAudioSources = rowSnapshot(audioSources)
     displayAudioStreams = rowSnapshot(audioStreams)
-    clampCursor()
   }
 
   function scheduleDisplayAudioModelRefresh() {
@@ -368,7 +307,7 @@ Item {
     if (!flick || flick.contentY === undefined) return
     var margin = 6
     var maxY = Math.max(0, (flick.contentHeight || 0) - flick.height)
-    if (maxY <= Style.space(24) || (root.focusSection === "output" && root.selectedIndex === -1)) {
+    if (maxY <= Style.space(24) || cursor.at("output")) {
       flick.contentY = 0
       return
     }
@@ -380,22 +319,6 @@ Item {
     if (top < viewTop + margin) flick.contentY = Math.max(0, Math.min(maxY, top - margin))
     else if (bottom > viewBottom - margin)
       flick.contentY = Math.max(0, Math.min(maxY, bottom + margin - flick.height))
-  }
-
-  function clampCursor() {
-    var sections = visibleSections
-    if (!sections || !sections.length) return
-    if (focusSection === "header") return
-    if (sections.indexOf(focusSection) < 0) {
-      focusSection = visibleSections[0]
-      selectedIndex = sectionHasSlider(focusSection) ? -1 : 0
-      return
-    }
-    var count = sectionCount(focusSection)
-    var hasSlider = sectionHasSlider(focusSection)
-    var floor = hasSlider ? -1 : 0
-    if (selectedIndex > count - 1) selectedIndex = Math.max(floor, count - 1)
-    if (selectedIndex < floor) selectedIndex = floor
   }
 
   function outputIcon(volume) {
@@ -562,27 +485,18 @@ Item {
     anchors.margins: root.padding
 
     onMoveRequested: function(dx, dy) {
-      if (!root.cursorActive) { root.cursorActive = true; return }
-      if (dy !== 0) root.moveCursor(dy)
-      else if (dx !== 0) root.adjustVolume(dx * 0.05)
+      if (cursor.wake("output")) return
+      if (dy !== 0) cursor.moveRow(dy)
+      else cursor.moveCol(dx)
     }
-    onActivateRequested: if (root.cursorActive) root.activateCursor()
+    onJumpRequested: function(direction) {
+      if (cursor.wake("output")) return
+      direction < 0 ? cursor.first() : cursor.last()
+    }
+    onActivateRequested: root.activateCursor()
     onCloseRequested: OverlayPanels.close()
     onTextKey: function(t) {
-      // 'm' mutes whatever the cursor is on: focused section's slider for
-      // output/input, the focused stream for streams.
-      if (t === "m" || t === "M") {
-        if (!root.cursorActive) return
-        if (root.focusSection === "streams" && root.selectedIndex >= 0
-            && root.selectedIndex < root.displayAudioStreams.length) {
-          var s = root.nodeFor(root.displayAudioStreams[root.selectedIndex])
-          if (s && s.audio) s.audio.muted = !s.audio.muted
-        } else if (root.focusSection === "input") {
-          root.toggleInputMute()
-        } else {
-          root.toggleOutputMute()
-        }
-      }
+      if (t === "m" || t === "M") root.muteAtCursor()
     }
 
     ScrollView {
@@ -623,11 +537,11 @@ Item {
           ToggleSwitch {
             id: powerSwitch
             checked: root.anyAudible
-            hasCursor: root.headerHasCursor
+            hasCursor: cursor.at("header")
             foreground: root.foreground
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            onHovered: function(on) { if (on) root.setHeaderCursor() }
+            onHovered: function(on) { if (on) cursor.select("header") }
             onToggled: root.toggleAllMuted()
 
             PanelToolTip {
@@ -716,7 +630,7 @@ Item {
             id: outputSliderRow
             width: parent.width
             height: outputSlider.implicitHeight + Style.spacing.controlGap
-            hasCursor: root.cursorActive && root.focusSection === "output" && root.selectedIndex === -1
+            hasCursor: cursor.at("output")
             onHasCursorChanged: if (hasCursor) root.ensureCursorVisible(outputSliderRow)
             foreground: root.foreground
             outline: true
@@ -739,11 +653,7 @@ Item {
             }
 
             HoverHandler {
-              onHoveredChanged: if (hovered) {
-                root.cursorActive = true
-                root.focusSection = "output"
-                root.selectedIndex = -1
-              }
+              onHoveredChanged: if (hovered) cursor.select("output")
             }
           }
 
@@ -752,10 +662,9 @@ Item {
 
             SinkRow {
               required property var modelData
-              required property int index
               width: panelColumn.width
               node: root.nodeFor(modelData)
-              rowIndex: index
+              stopId: "sink:" + modelData.id
             }
           }
         }
@@ -804,7 +713,7 @@ Item {
             visible: !!root.source
             width: parent.width
             height: inputControls.implicitHeight + Style.spacing.controlGap
-            hasCursor: root.cursorActive && root.focusSection === "input" && root.selectedIndex === -1
+            hasCursor: cursor.at("input")
             onHasCursorChanged: if (hasCursor) root.ensureCursorVisible(inputSliderRow)
             foreground: root.foreground
             outline: true
@@ -851,11 +760,7 @@ Item {
             }
 
             HoverHandler {
-              onHoveredChanged: if (hovered) {
-                root.cursorActive = true
-                root.focusSection = "input"
-                root.selectedIndex = -1
-              }
+              onHoveredChanged: if (hovered) cursor.select("input")
             }
           }
 
@@ -864,10 +769,9 @@ Item {
 
             SourceRow {
               required property var modelData
-              required property int index
               width: panelColumn.width
               node: root.nodeFor(modelData)
-              rowIndex: index
+              stopId: "source:" + modelData.id
             }
           }
         }
@@ -894,10 +798,9 @@ Item {
 
             StreamRow {
               required property var modelData
-              required property int index
               width: panelColumn.width
               node: root.nodeFor(modelData)
-              rowIndex: index
+              stopId: "stream:" + modelData.id
             }
           }
         }
@@ -910,10 +813,10 @@ Item {
   component SinkRow: CursorSurface {
     id: sinkRow
     required property var node
-    required property int rowIndex
+    required property string stopId
 
     readonly property bool isActive: root.sink && node && root.sink.id === node.id
-    hasCursor: root.cursorActive && root.focusSection === "output" && root.selectedIndex === rowIndex
+    hasCursor: cursor.at(stopId)
     onHasCursorChanged: if (hasCursor) root.ensureCursorVisible(sinkRow)
     current: isActive
     foreground: root.foreground
@@ -958,11 +861,7 @@ Item {
       anchors.fill: parent
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
-      onContainsMouseChanged: if (containsMouse) {
-        root.cursorActive = true
-        root.focusSection = "output"
-        root.selectedIndex = sinkRow.rowIndex
-      }
+      onContainsMouseChanged: if (containsMouse) cursor.select(sinkRow.stopId)
       onClicked: root.setDefaultSink(sinkRow.node)
     }
   }
@@ -970,10 +869,10 @@ Item {
   component SourceRow: CursorSurface {
     id: sourceRow
     required property var node
-    required property int rowIndex
+    required property string stopId
 
     readonly property bool isActive: root.source && node && root.source.id === node.id
-    hasCursor: root.cursorActive && root.focusSection === "input" && root.selectedIndex === rowIndex
+    hasCursor: cursor.at(stopId)
     onHasCursorChanged: if (hasCursor) root.ensureCursorVisible(sourceRow)
     current: isActive
     foreground: root.foreground
@@ -1018,11 +917,7 @@ Item {
       anchors.fill: parent
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
-      onContainsMouseChanged: if (containsMouse) {
-        root.cursorActive = true
-        root.focusSection = "input"
-        root.selectedIndex = sourceRow.rowIndex
-      }
+      onContainsMouseChanged: if (containsMouse) cursor.select(sourceRow.stopId)
       onClicked: root.setDefaultSource(sourceRow.node)
     }
   }
@@ -1030,13 +925,13 @@ Item {
   component StreamRow: CursorSurface {
     id: streamRow
     required property var node
-    required property int rowIndex
+    required property string stopId
 
     readonly property real streamVolume: node && node.audio ? node.audio.volume : 0
     readonly property bool streamMuted: node && node.audio ? node.audio.muted : false
     readonly property bool isActive: root.streamRepresent(node, root.activeMediaPlayer)
 
-    hasCursor: root.cursorActive && root.focusSection === "streams" && root.selectedIndex === rowIndex
+    hasCursor: cursor.at(stopId)
     onHasCursorChanged: if (hasCursor) root.ensureCursorVisible(streamRow)
     current: isActive
     foreground: root.foreground
@@ -1130,11 +1025,7 @@ Item {
       hoverEnabled: true
       acceptedButtons: Qt.NoButton
       propagateComposedEvents: true
-      onContainsMouseChanged: if (containsMouse) {
-        root.cursorActive = true
-        root.focusSection = "streams"
-        root.selectedIndex = streamRow.rowIndex
-      }
+      onContainsMouseChanged: if (containsMouse) cursor.select(streamRow.stopId)
     }
   }
 }
