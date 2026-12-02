@@ -1,4 +1,5 @@
-# Lib alone. The full services qmldir names singletons that need a running
-# Quickshell, which the plain qml runner cannot load; qml-test copies
-# services/Lib.qml in next to this file.
+# Lib and PanelCursor alone. The full services and Ui qmldirs name types that
+# need a running Quickshell, which the plain qml runner cannot load; qml-test
+# copies services/Lib.qml and Ui/PanelCursor.qml in next to this file.
 singleton Lib 1.0 Lib.qml
+PanelCursor 1.0 PanelCursor.qml

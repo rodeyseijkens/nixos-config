@@ -15,6 +15,10 @@ import QtQuick
 // When a row's column count lives in a delegate rather than the model, set
 // `countOf` to read it.
 //
+// A panel can open with no cursor showing (cursorId ""): it stays hidden
+// through model changes until something selects a stop, and wake() spends
+// the first key press on showing it rather than moving it.
+//
 // Usage, with PanelKeyCatcher turning keys into these calls:
 //   PanelCursor { id: cursor; stops: root.stops }
 //   PanelKeyCatcher {
@@ -95,12 +99,24 @@ QtObject {
     moved()
   }
 
+  // Show the cursor on stop `id` (the first stop when `id` is missing) if it
+  // is not showing yet. True when it woke, so the key that woke it does
+  // nothing else.
+  function wake(id) {
+    if (index >= 0 || stops.length === 0) return false
+    if (indexOf(id) >= 0) select(id)
+    else selectIndex(0)
+    return true
+  }
+
   function first() { selectIndex(0) }
   function last() { selectIndex(stops.length - 1) }
 
   // Keep the cursor on the same stop when it survives, on the stop that took
-  // its place when it doesn't, and within the stop's columns either way.
+  // its place when it doesn't, and within the stop's columns either way. A
+  // cursor that is not showing stays hidden.
   function reconcile() {
+    if (cursorId === "") return
     if (stops.length === 0) { cursorId = ""; cursorCol = 0; return }
     var i = indexOf(cursorId)
     if (i < 0) { selectIndex(_lastIndex); return }
