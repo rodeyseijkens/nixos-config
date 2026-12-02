@@ -138,22 +138,6 @@ function withPendingAction(actions, address, action) {
   return next
 }
 
-function visibleSections(lists, discovering) {
-  var sections = []
-  if (lists && lists.connected && lists.connected.length > 0) sections.push("connected")
-  if (lists && lists.known && lists.known.length > 0) sections.push("known")
-  if (discovering && lists && lists.discovered && lists.discovered.length > 0) sections.push("discovered")
-  return sections
-}
-
-function sectionDevices(lists, section) {
-  if (!lists) return []
-  if (section === "connected") return lists.connected || []
-  if (section === "known") return lists.known || []
-  if (section === "discovered") return lists.discovered || []
-  return []
-}
-
 if (typeof module !== "undefined") {
   module.exports = {
     deviceLabel: deviceLabel,
@@ -170,8 +154,6 @@ if (typeof module !== "undefined") {
     deviceLists: deviceLists,
     cloneMap: cloneMap,
     pendingAction: pendingAction,
-    withPendingAction: withPendingAction,
-    visibleSections: visibleSections,
-    sectionDevices: sectionDevices
+    withPendingAction: withPendingAction
   }
 }
