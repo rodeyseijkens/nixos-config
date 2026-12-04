@@ -15,9 +15,7 @@
       substituters = lib.mkAfter [
         "https://cache.nixos.org"
         "https://nix-community.cachix.org"
-        "https://nix-gaming.cachix.org"
         "https://hyprland.cachix.org"
-        "https://nix-citizen.cachix.org"
         "https://walker.cachix.org"
         "https://walker-git.cachix.org"
         "https://cache.numtide.com"
@@ -25,9 +23,7 @@
       ];
       trusted-public-keys = lib.mkAfter [
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-        "nix-gaming.cachix.org-1:nbjlureqMbRAxR1gJ/f3hxemL9svXaZF/Ees8vCUUs4="
         "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
-        "nix-citizen.cachix.org-1:lPMkWc2X8XD4/7YPEEwXKKBg+SVbYTVrAaLA2wQTKCo="
         "walker.cachix.org-1:fG8q+uAaMqhsMxWjwvk0IMb4mFPFLqHjuvfwQxE4oJM="
         "walker-git.cachix.org-1:vmC0ocfPWh0S/vRAQGtChuiZBTAe4wiKDeyyXM0/7pM="
         "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="

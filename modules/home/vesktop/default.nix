@@ -12,5 +12,6 @@ in {
     home.packages = with pkgs; [
       vesktop
     ];
+    modules.hyprland.chatAndGames = lib.mkBefore ["vesktop"];
   };
 }

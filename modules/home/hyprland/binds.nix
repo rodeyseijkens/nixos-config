@@ -1,6 +1,5 @@
 {
   config,
-  osConfig,
   lib,
   ...
 }: let
@@ -35,14 +34,20 @@
   terminal = "ghostty";
   filebrowser = "nautilus";
 
-  # SUPER SHIFT+D opens chat and games, but only the ones this host installs.
-  chatAndGames =
-    lib.optional config.modules.vesktop.enable "vesktop"
-    ++ lib.optional osConfig.core.steam.enable "steam";
+  chatAndGames = config.modules.hyprland.chatAndGames;
 
   inherit (lib.generators) mkLuaInline;
 in {
-  wayland.windowManager.hyprland.settings = {
+  options.modules.hyprland.chatAndGames = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    default = [];
+    description = ''
+      Commands SUPER SHIFT+D launches together. Features that install a chat or
+      game app add it here; with none, the bind is left out.
+    '';
+  };
+
+  config.wayland.windowManager.hyprland.settings = {
     bind =
       [
         # applications
