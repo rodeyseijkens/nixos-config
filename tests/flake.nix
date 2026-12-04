@@ -187,14 +187,14 @@
       # qmllint has no such mapping, so expose the stage as its own `qs` root.
       ln -s "''${STAGE}" "''${STAGE}/qs"
       GEN="''${STAGE}/Colors.qml"
-      # Lint ALWAYS reads the tokens.nix-generated stand-in — never the repo
+      # Lint ALWAYS reads the _tokens.nix-generated stand-in — never the repo
       # copy, which can drift (it did once: no fontFamily) without notice.
       cp -f "${devColors}" "''${GEN}"
       # Drift check: the repo's gitignored dev-run copy (qs -p) must be byte
       # identical to the generation; regenerate with `qml-regen`.
       if [ -f "''${CFG}/Colors.qml" ]; then
         if ! diff -q "${devColors}" "''${CFG}/Colors.qml" >/dev/null; then
-          echo "qml-check: FAIL — repo Colors.qml drifted from tokens.nix; run: qml-regen"
+          echo "qml-check: FAIL — repo Colors.qml drifted from _tokens.nix; run: qml-regen"
           diff "${devColors}" "''${CFG}/Colors.qml" || true
           exit 1
         fi
@@ -239,7 +239,7 @@
     qml-regen = pkgs.writeShellScriptBin "qml-regen" ''
       set -euo pipefail
       cp ''${2:+-v} "${devColors}" "''${1:?usage: qml-regen <config-dir>}/Colors.qml"
-      echo "repo Colors.qml regenerated from tokens.nix"
+      echo "repo Colors.qml regenerated from _tokens.nix"
     '';
     qml-test = pkgs.writeShellScriptBin "qml-test" ''
       set -euo pipefail
@@ -281,7 +281,7 @@
         echo "  validate-hypr [host]    build hyprland + config + run ALL checks (default: desktop)"
         echo "  luals-check-hypr <cfg> <schema>  type-check against real hl.meta.lua (no mocks)"
         echo "  qml-check [config-dir]  lint quickshell QML (default: ../modules/home/quickshell/config)"
-        echo "  qml-regen [config-dir]  regenerate the repo Colors.qml dev copy from tokens.nix"
+        echo "  qml-regen [config-dir]  regenerate the repo Colors.qml dev copy from _tokens.nix"
         echo "  qml-test [repo]         run the headless QML unit tests (tests/qml-tests)"
         echo "  hyprvalidate --help     hyprvalidate tool"
         echo ""

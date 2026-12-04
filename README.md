@@ -50,7 +50,7 @@ Hyprlock (EXPAND)
 ## 📚 Layout
 
 - [flake.nix](flake.nix) inputs, and `mkFlake` over every file in `modules/` ([flake-parts](https://flake.parts) + [import-tree](https://github.com/vic/import-tree), the dendritic layout)
-- [modules](modules) 🍱 every `.nix` file here is a flake-parts module, picked up automatically; files and directories starting with `_` are skipped
+- [modules](modules) 🍱 every `.nix` file here is a flake-parts module, picked up automatically; files and directories starting with `_` are skipped, and so are `core/` and `home/` (plain NixOS and Home Manager trees, see below)
   - [flake](modules/flake/) 🧩 flake-parts setup: systems, formatter, and the `specialArgs` the plain trees below still take
   - [features](modules/features/) 🎮 one file per feature, holding its NixOS and Home Manager halves (`flake.nixosModules.<name>`, `flake.homeModules.<name>`)
   - [hosts](modules/hosts/) 🌳 one directory per host: `default.nix` declares `nixosConfigurations.<host>` and lists the features it imports; `_configuration.nix`, `_home-configuration.nix` and `_hardware-configuration.nix` hold its own settings
