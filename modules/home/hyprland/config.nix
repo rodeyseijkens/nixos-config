@@ -45,10 +45,6 @@
         workspace = "8";
       }
       {
-        match.class = "^(steam)$";
-        workspace = "9";
-      }
-      {
         match.class = "(?i)^vesktop$";
         workspace = "10";
       }

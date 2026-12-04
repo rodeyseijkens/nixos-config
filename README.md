@@ -494,7 +494,7 @@ Keybindings
 - `$mod ALT, Return, exec, [fullscreen] $terminal`
 - `$mod, B, exec, $browser`
 - `$mod, E, exec, $filebrowser`
-- `$mod SHIFT, D, exec, vesktop & steam` (only the apps the host has)
+- `$mod SHIFT, D, exec, vesktop & steam` (only the apps the host has: Vesktop, and Steam from the gaming feature)
 
 #### window management
 
