@@ -4,7 +4,7 @@
   options,
   ...
 }: let
-  inherit (import ./hyprland-util.nix { inherit lib; }) bind exec closeactive submap curve;
+  inherit (import ./_hyprland-util.nix { inherit lib; }) bind exec closeactive submap curve;
 
   # Color helper functions
   rgb = color: "rgb(${color})";
@@ -113,7 +113,6 @@
   in
     go {} args;
 in {
-  imports = [./windowrules];
 
   # Define options for monitor configuration
   options.monitors.hyprland = {

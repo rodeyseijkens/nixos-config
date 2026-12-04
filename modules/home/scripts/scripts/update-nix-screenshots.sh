@@ -45,7 +45,7 @@ WALL_DIR="$REPO_DIR/wallpapers/gruvbox"
 FOA_BOOL=$([ "$FOA" = 1 ] && echo true || echo false)
 
 # Hyprland ≥0.55 Lua configs no longer accept legacy `hyprctl dispatch`/`keyword`
-# syntax; shim to the hl.dsp/hl.config forms (see hyprland/hyprland-util.nix).
+# syntax; shim to the hl.dsp/hl.config forms (see hyprland/_hyprland-util.nix).
 hd() { # hd <dispatcher lua> — hl.dsp.* call, quoted for the Lua parser
     hyprctl dispatch "$1" >/dev/null
 }

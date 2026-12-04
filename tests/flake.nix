@@ -52,7 +52,7 @@
     # Nix-generated at HM switch); shared with quickshell/default.nix so the
     # shapes cannot drift, and shared here so lint, drift-check and the repo's
     # dev-run copy come from the exact same bytes.
-    devColorsQml = import ../modules/home/quickshell/tokens.nix {
+    devColorsQml = import ../modules/home/quickshell/_tokens.nix {
       colors = {
         base00 = "1D2021";
         base01 = "3C3836";

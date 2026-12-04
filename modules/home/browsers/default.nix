@@ -1,12 +1,4 @@
-{
-  lib,
-  ...
-}: {
-  imports = [
-    ./google-chrome.nix
-    ./zen-browser.nix
-  ];
-
+{lib, ...}: {
   options.modules.defaultBrowser = lib.mkOption {
     type = lib.types.enum ["zen-beta" "google-chrome"];
     default = "zen-beta";

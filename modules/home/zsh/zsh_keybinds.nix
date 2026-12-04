@@ -1,8 +1,6 @@
 {
-  hostname,
   config,
   pkgs,
-  host,
   ...
 }: {
   programs.zsh = {

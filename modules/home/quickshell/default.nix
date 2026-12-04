@@ -106,7 +106,7 @@ in {
     xdg.configFile."quickshell/shell/Commons".source = mkEntry "Commons";
     xdg.configFile."quickshell/shell/Ui".source = mkEntry "Ui";
 
-    xdg.configFile."quickshell/shell/Colors.qml".text = import ./tokens.nix {
+    xdg.configFile."quickshell/shell/Colors.qml".text = import ./_tokens.nix {
       colors = config.lib.stylix.colors;
     };
 

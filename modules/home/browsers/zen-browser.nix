@@ -7,7 +7,7 @@
 }:
 with lib; let
   cfg = config.modules.zen-browser;
-  searchConfig = import ./profiles/search.nix;
+  searchConfig = import ./profiles/_search.nix;
 
   extension = shortId: guid: {
     name = guid;

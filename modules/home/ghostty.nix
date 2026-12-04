@@ -1,8 +1,4 @@
-{
-  pkgs,
-  host,
-  ...
-}: {
+{pkgs, ...}: {
   programs.ghostty = {
     enable = true;
     enableZshIntegration = true;
