@@ -50,7 +50,7 @@ build_package() {
         flake = builtins.getFlake \"path:$ROOT\";
         pkgs = flake.inputs.nixpkgs.legacyPackages.x86_64-linux;
       in
-        pkgs.callPackage $ROOT/modules/core/aarambh/package.nix {
+        pkgs.callPackage $ROOT/modules/core/aarambh/_package.nix {
           palette = {
             paper = \"3c3836\";
             ink = \"ebdbb2\";

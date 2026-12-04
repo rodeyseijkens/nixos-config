@@ -5,6 +5,13 @@
     # nixpkgs-unstable instead of nixos-unstable: linux_zen 7.3.4-zen2 fixes
     # the BH worker NULL-deref boot panic (NixOS/nixpkgs#587387, #586820).
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+
+    # Dendritic layout: every file under modules/ is a flake-parts module.
+    flake-parts = {
+      url = "github:hercules-ci/flake-parts";
+      inputs.nixpkgs-lib.follows = "nixpkgs";
+    };
+    import-tree.url = "github:vic/import-tree";
     caldir.url = "github:t4t5/caldir";
     caldir.inputs.nixpkgs.follows = "nixpkgs";
 
@@ -102,50 +109,13 @@
       url = "github:rodeyseijkens/herdr-app-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
   };
 
-  # All outputs for the system (configs)
-  outputs = {
-    nixpkgs,
-    self,
-    stylix,
-    ...
-  } @ inputs: let
-    username = "rodey";
-    system = "x86_64-linux";
-    # Centralized state version for NixOS and Home Manager
-    stateVersion = "24.05";
-
-    # This lets us reuse the code to "create" a system
-    # Credits go to sioodmy on this one!
-    # https://github.com/sioodmy/dotfiles/blob/main/flake.nix
-    mkSystem = pkgs: system: host:
-      pkgs.lib.nixosSystem {
-        system = system;
-        modules = [
-          # Hardware config (bootloader, kernel modules, filesystems, etc)
-          # DO NOT USE MY HARDWARE CONFIG!! USE YOUR OWN!!
-          ./hosts/${host}/hardware-configuration.nix
-          # Stylix module
-          stylix.nixosModules.stylix
-          # General configuration (networking, sound, etc)
-          ./modules/core
-          # Host specific configuration and overrides
-          ./hosts/${host}/configuration.nix
-        ];
-        specialArgs = {inherit inputs username host self stateVersion;};
-      };
-  in {
-    nixosConfigurations = {
-      # Now, defining a new system is can be done in one line
-      #                                Architecture   Hostname
-      desktop = mkSystem inputs.nixpkgs "x86_64-linux" "desktop";
-      desktop-work = mkSystem inputs.nixpkgs "x86_64-linux" "desktop-work";
-      desktop-office = mkSystem inputs.nixpkgs "x86_64-linux" "desktop-office";
-    };
-
-    # Formatter: use alejandra for consistent code formatting
-    formatter.${system} = inputs.alejandra.packages.${system}.default;
-  };
+  # Every .nix file under modules/ is a flake-parts module (see modules/flake/).
+  # modules/core and modules/home are still plain NixOS and Home Manager trees:
+  # nixosModules.base and core/user.nix import them until their features move
+  # into modules/features/.
+  outputs = inputs:
+    inputs.flake-parts.lib.mkFlake {inherit inputs;}
+    (inputs.import-tree.matchNot "/(core|home)/.*" ./modules);
 }

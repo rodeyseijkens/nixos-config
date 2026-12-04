@@ -49,14 +49,17 @@ Hyprlock (EXPAND)
 
 ## 📚 Layout
 
-- [flake.nix](flake.nix) base of the configuration
-- [hosts](hosts) 🌳 per-host configurations that contain machine specific configurations
-  - [desktop](hosts/desktop/) 🖥️ Desktop specific configuration
-  - [desktop-office](hosts/desktop-office/) 🏢 Office desktop specific configuration
-  - [desktop-work](hosts/desktop-work/) 🖥️ Work desktop specific configuration
-- [modules](modules) 🍱 modularized NixOS configurations
-  - [core](modules/core/) ⚙️ Core NixOS configuration
-  - [home](modules/home/) 🏠 my [Home-Manager](https://github.com/nix-community/home-manager) config
+- [flake.nix](flake.nix) inputs, and `mkFlake` over every file in `modules/` ([flake-parts](https://flake.parts) + [import-tree](https://github.com/vic/import-tree), the dendritic layout)
+- [modules](modules) 🍱 every `.nix` file here is a flake-parts module, picked up automatically; files and directories starting with `_` are skipped
+  - [flake](modules/flake/) 🧩 flake-parts setup: systems, formatter, and the `specialArgs` the plain trees below still take
+  - [features](modules/features/) 🎮 one file per feature, holding its NixOS and Home Manager halves (`flake.nixosModules.<name>`, `flake.homeModules.<name>`)
+  - [hosts](modules/hosts/) 🌳 one directory per host: `default.nix` declares `nixosConfigurations.<host>` and lists the features it imports; `_configuration.nix`, `_home-configuration.nix` and `_hardware-configuration.nix` hold its own settings
+    - [desktop](modules/hosts/desktop/) 🖥️ Desktop specific configuration
+    - [desktop-office](modules/hosts/desktop-office/) 🏢 Office desktop specific configuration
+    - [desktop-work](modules/hosts/desktop-work/) 🖥️ Work desktop specific configuration
+  - [base.nix](modules/base.nix) ⚙️ `nixosModules.base`, what every host imports: Stylix plus everything in `core/`
+  - [core](modules/core/) ⚙️ Core NixOS configuration (plain NixOS modules, all imported; features move out of here into `features/`)
+  - [home](modules/home/) 🏠 my [Home-Manager](https://github.com/nix-community/home-manager) config (plain Home Manager modules, all imported by `core/user.nix`)
 - [wallpapers](wallpapers/) 🌄 wallpapers collection
 
 ## 📓 Components
@@ -491,7 +494,7 @@ Keybindings
 - `$mod ALT, Return, exec, [fullscreen] $terminal`
 - `$mod, B, exec, $browser`
 - `$mod, E, exec, $filebrowser`
-- `$mod SHIFT, D, exec, vesktop & steam`
+- `$mod SHIFT, D, exec, vesktop & steam` (only the apps the host has)
 
 #### window management
 
@@ -693,7 +696,7 @@ The following directories will be created:
 
 #### 4. Get the hardware configuration
 
-It will also automatically copy the hardware configuration from `/etc/nixos/hardware-configuration.nix` to `./hosts/${host}/hardware-configuration.nix` so that the hardware configuration used is yours and not the default one.
+It will also automatically copy the hardware configuration from `/etc/nixos/hardware-configuration.nix` to `./modules/hosts/${host}/_hardware-configuration.nix` so that the hardware configuration used is yours and not the default one.
 
 #### 5. Choose a host (desktop / desktop-office / desktop-work)
 
@@ -849,7 +852,7 @@ Configuration lives in `modules/home/superwhisper.nix` and does three things:
 
 Superwhisper needs Wayland (Hyprland, KDE Plasma or GNOME) and systemd. On Hyprland it registers its own hold-to-talk shortcut; `SUPER + period` is also bound to `superwhisper record` as a manual toggle.
 
-Toggle per-host in `hosts/<host>/home-configuration.nix`:
+Toggle per-host in `modules/hosts/<host>/_home-configuration.nix`:
 
 ```nix
 modules.superwhisper.enable = true;

@@ -135,7 +135,7 @@ fi
 #---------------------#
 
 echo -e "${INFO}Changing username from ${YELLOW}${CURRENT_USERNAME}${RESET} to ${GREEN}${username}${RESET}"
-find ./hosts ./modules flake.nix -type f -exec sed -i -e "s/${CURRENT_USERNAME}/${username}/g" {} +
+find ./modules flake.nix -type f -exec sed -i -e "s/${CURRENT_USERNAME}/${username}/g" {} +
 echo -e "${OK}Username updated successfully"
 
 #------------------------------#
@@ -159,8 +159,8 @@ if [ ! -f /etc/nixos/hardware-configuration.nix ]; then
     exit 1
 fi
 
-echo -e "${INFO}Copying ${MAGENTA}/etc/nixos/hardware-configuration.nix${RESET} to ${MAGENTA}./hosts/${HOST}/${RESET}"
-cp /etc/nixos/hardware-configuration.nix hosts/${HOST}/hardware-configuration.nix
+echo -e "${INFO}Copying ${MAGENTA}/etc/nixos/hardware-configuration.nix${RESET} to ${MAGENTA}./modules/hosts/${HOST}/${RESET}"
+cp /etc/nixos/hardware-configuration.nix modules/hosts/${HOST}/_hardware-configuration.nix
 echo -e "${OK}Hardware configuration copied"
 
 #------------------#

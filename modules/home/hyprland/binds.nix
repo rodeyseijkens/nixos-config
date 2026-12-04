@@ -5,7 +5,7 @@
   ...
 }: let
   inherit
-    (import ./hyprland-util.nix {inherit lib;})
+    (import ./_hyprland-util.nix {inherit lib;})
     bind
     bindLocked
     bindLockedRepeat

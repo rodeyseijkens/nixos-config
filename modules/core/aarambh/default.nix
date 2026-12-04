@@ -20,7 +20,7 @@
   in
     part 0 2 + part 2 4 + part 4 6;
 
-  aarambh = pkgs.callPackage ./package.nix {
+  aarambh = pkgs.callPackage ./_package.nix {
     palette = {
       # The boot menu palette: paper base01, ink base06, accent base0D.
       paper = colors.base01;

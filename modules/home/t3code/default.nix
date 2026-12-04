@@ -11,9 +11,9 @@ with lib; let
   versions = import "${inputs.t3code.outPath}/versions.nix";
 
   # Local override: T3 Code's diff/code syntax is hardcoded to the Pierre
-  # palettes and ignores the selected theme. package.nix swaps in the Gruvbox
+  # palettes and ignores the selected theme. _package.nix swaps in the Gruvbox
   # palettes (and Codey's Gruvbox diff accents) during the AppImage extraction.
-  t3codeGruvbox = pkgs.callPackage ./package.nix {
+  t3codeGruvbox = pkgs.callPackage ./_package.nix {
     inherit (versions.stable) version hash url;
   };
 in {

@@ -2,8 +2,6 @@
   pkgs,
   inputs,
   username,
-  host,
-  self,
   stateVersion,
   ...
 }: {
@@ -12,12 +10,10 @@
     useUserPackages = true;
     useGlobalPkgs = true;
     backupFileExtension = "backup";
-    extraSpecialArgs = {inherit inputs username host self stateVersion;};
+    extraSpecialArgs = {inherit inputs username stateVersion;};
     users.${username} = {
-      imports = [
-        ./../home
-        ./../../hosts/${host}/home-configuration.nix
-      ];
+      # Every module under modules/home; the host adds its own home config.
+      imports = [(inputs.import-tree ../home)];
       home.username = "${username}";
       home.homeDirectory = "/home/${username}";
       home.stateVersion = stateVersion;
