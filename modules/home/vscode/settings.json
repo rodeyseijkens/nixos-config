@@ -177,5 +177,7 @@
   "kilo-code.new.agentWorkStyle": "skipped",
   "conventionalCommits.promptFooter": false,
   "conventionalCommits.promptBody": false,
-  "conventionalCommits.gitmoji": false
+  "conventionalCommits.gitmoji": false,
+  "kilo-code.new.agentManager.terminalButtonDestination": "vscode",
+  "biome.suggestInstallingGlobally": false
 }
