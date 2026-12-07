@@ -9,6 +9,9 @@
 
   networking.firewall.allowedTCPPortsCustom = [];
 
+  # Trust the portless local CA in the system bundle
+  modules.portless.enable = true;
+
   # Driver Options
   drivers = {
     amdgpu.enable = true;
