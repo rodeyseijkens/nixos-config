@@ -17,7 +17,7 @@ creation_rules:
   # Shared secrets: trusted hosts + admin recovery key
   - path_regex: ^secrets/secrets\.yaml$
     key_groups:
-      - age:
+      - age: &shared-recipients
           - *admin
           - *desktop
           - *desktop-work
@@ -41,3 +41,8 @@ creation_rules:
       - age:
           - *admin
           - *desktop-office
+
+  # Shared Portless CA signing key: trusted by all configured hosts.
+  - path_regex: ^secrets/portless-ca-key\.yaml$
+    key_groups:
+      - age: *shared-recipients

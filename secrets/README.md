@@ -38,6 +38,10 @@ ls -l /run/secrets
 
 Expected: `/run/secrets/git-credentials` exists.
 
+## Shared Portless CA
+
+`portless-ca-key.yaml` stores the shared Portless CA signing key encrypted for all configured hosts. The public certificate lives at `modules/core/portless/portless-ca.pem`. Keep the certificate and key paired; updating the CA requires replacing both and re-encrypting the secret for every host. If a host already has Portless running with a different local CA, restart its proxy after rebuilding so it loads the shared CA.
+
 ## Host-only Secrets (optional)
 
 ```bash
