@@ -85,8 +85,6 @@ with lib; let
   '';
 in {
   options.modules.zen-browser = {
-    enable = mkEnableOption "zen-browser";
-
     initialSpawnWorkspace = mkOption {
       type = types.nullOr types.str;
       default = null;
@@ -99,7 +97,7 @@ in {
   };
 
   imports = [inputs.zen-browser.homeModules.beta];
-  config = mkIf cfg.enable {
+  config = {
     home.packages = [
       (hiPrio launcher)
     ];

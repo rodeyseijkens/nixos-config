@@ -5,8 +5,6 @@
   ...
 }:
 with lib; let
-  cfg = config.modules.superwhisper;
-
   superwhisper = pkgs.stdenv.mkDerivation {
     pname = "superwhisper";
     version = "1.2.0";
@@ -107,9 +105,7 @@ with lib; let
     };
   };
 in {
-  options.modules.superwhisper = {enable = mkEnableOption "superwhisper";};
-
-  config = mkIf cfg.enable {
+  config = {
     home.packages = [superwhisper];
 
     systemd.user.services.superwhisper = {

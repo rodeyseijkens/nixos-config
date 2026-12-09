@@ -4,17 +4,10 @@
   pkgs,
   ...
 }: let
-  cfg = config.modules.quickshell;
   mkEntry = entry:
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nixos-config/modules/home/quickshell/config/${entry}";
 in {
-  options.modules.quickshell = {
-    enable =
-      lib.mkEnableOption "Quickshell shell (bar, media, notifications, OSD, lock)"
-      // {default = true;};
-  };
-
-  config = lib.mkIf cfg.enable {
+  config = {
     programs.quickshell = {
       enable = true;
       # Config lives at ~/.config/quickshell/shell/ → named config "shell".
