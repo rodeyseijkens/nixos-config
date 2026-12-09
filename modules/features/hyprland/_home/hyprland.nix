@@ -35,7 +35,7 @@
       variables = ["--all"];
     };
 
-    # Loader written by programs.hyprmasq (modules/core/wayland.nix).
+    # Loader written by programs.hyprmasq (../default.nix).
     extraLuaFiles."hyprmasq" = {
       content = ''
         dofile("/etc/xdg/hypr/hyprmasq_plugin.lua")
