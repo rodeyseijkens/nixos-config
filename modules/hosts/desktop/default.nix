@@ -9,6 +9,7 @@
     modules = [
       self.nixosModules.base
       self.nixosModules.audio
+      self.nixosModules.secrets
       self.nixosModules.gaming
       self.nixosModules.star-citizen
       ./_hardware-configuration.nix

@@ -13,7 +13,6 @@
         email = "me@rodey.nl";
       };
       init.defaultBranch = "main";
-      credential.helper = "sops";
       push.autoSetupRemote = true;
     };
   };
