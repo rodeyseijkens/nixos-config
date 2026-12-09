@@ -5,6 +5,8 @@
   config,
   ...
 }: let
+  mono = config.stylix.fonts.monospace.name;
+
   # Color helper functions
   rgb = color: "rgb(${color})";
   rgba = color: alpha: "rgba(${color}${alpha})";
@@ -51,7 +53,7 @@ in {
           monitor = "";
           text = ''cmd[update:1000] echo "$(date +'%k:%M')"'';
           font_size = 115;
-          font_family = "Maple Mono Bold";
+          font_family = "${mono} Bold";
           shadow_passes = 3;
           position = "0, -150";
           halign = "center";
@@ -63,7 +65,7 @@ in {
           monitor = "";
           text = ''cmd[update:1000] echo "- $(date +'%A, %B %d') -" '';
           font_size = 18;
-          font_family = "Maple Mono";
+          font_family = mono;
           shadow_passes = 3;
           position = "0, -350";
           halign = "center";
@@ -75,7 +77,7 @@ in {
           monitor = "";
           text = "  $USER";
           font_size = 15;
-          font_family = "Maple Mono Bold";
+          font_family = "${mono} Bold";
           position = "0, 281";
           halign = "center";
           valign = "bottom";
@@ -92,7 +94,7 @@ in {
         dots_spacing = 0.4;
         dots_center = true;
         font_size = 14;
-        font_family = "Maple Mono Bold";
+        font_family = "${mono} Bold";
         fade_on_empty = false;
         placeholder_text = ''<i><span foreground="##fbf1c7">Enter Password</span></i>'';
         hide_input = false;

@@ -1,13 +1,17 @@
-{pkgs, ...}: {
+{
+  pkgs,
+  config,
+  ...
+}: {
   programs.ghostty = {
     enable = true;
     enableZshIntegration = true;
 
     settings = {
       font-family = [
-        "Maple Mono NF CN"
+        config.stylix.fonts.monospace.name
       ];
-      font-size = 12;
+      font-size = config.stylix.fonts.sizes.terminal;
       font-feature = [
         "calt"
         "ss03"

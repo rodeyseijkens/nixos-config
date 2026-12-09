@@ -4,7 +4,7 @@
 # copy), so the copies cannot drift unnoticed.
 {
   colors, # base00-base0F hex values (no leading #), e.g. config.lib.stylix.colors
-  font ? "Maple Mono NF CN",
+  font, # font family name, e.g. config.stylix.fonts.monospace.name
 }: ''
   pragma Singleton
   import Quickshell

@@ -191,7 +191,7 @@ in {
           };
 
           misc = {
-            font_family = "Maple Mono";
+            font_family = config.stylix.fonts.monospace.name;
             disable_autoreload = true;
             disable_hyprland_logo = true;
             always_follow_on_dnd = true;

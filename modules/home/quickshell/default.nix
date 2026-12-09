@@ -101,6 +101,7 @@ in {
 
     xdg.configFile."quickshell/shell/Colors.qml".text = import ./_tokens.nix {
       colors = config.lib.stylix.colors;
+      font = config.stylix.fonts.monospace.name;
     };
 
     xdg.configFile."quickshell/shell/.qmlls.ini" = {

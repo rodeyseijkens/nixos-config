@@ -1,4 +1,4 @@
-{...}: let
+{config, ...}: let
   terminal = "ghostty";
   editor = "code";
 
@@ -31,7 +31,7 @@ in {
       # App-specific Wayland switches.
       (env "ANKI_WAYLAND" "1")
 
-      (env "GTK_THEME" "Colloid-Green-Dark-Gruvbox")
+      (env "GTK_THEME" config.gtk.theme.name)
       (env "DIRENV_LOG_FORMAT" "")
       (env "EDITOR" editor)
       (env "TERMINAL" terminal)
