@@ -8,6 +8,7 @@
     specialArgs = config.nixosSpecialArgs;
     modules = [
       self.nixosModules.base
+      self.nixosModules.audio
       ./_hardware-configuration.nix
       ./_configuration.nix
       ({username, ...}: {
