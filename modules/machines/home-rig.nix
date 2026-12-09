@@ -5,17 +5,15 @@
   # audio feature along, because the sound card settings are audio.pipewire
   # options; hosts on the rig don't import audio again.
   flake.nixosModules.home-rig = {
-    imports = [self.nixosModules.audio];
+    imports = [
+      self.nixosModules.audio
+      self.nixosModules.nvidia
+    ];
 
     powerManagement.cpuFreqGovernor = "performance";
 
     boot.loader.systemd-boot.enable = true;
     boot.loader.efi.canTouchEfiVariables = true;
-
-    drivers = {
-      amdgpu.enable = false;
-      nvidiagpu.enable = true;
-    };
 
     home-manager.sharedModules = [self.homeModules.home-rig];
   };
