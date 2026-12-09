@@ -18,7 +18,6 @@ with lib; let
   };
 in {
   options.modules.t3code = {
-    enable = mkEnableOption "t3code";
     gruvboxSyntax = mkOption {
       type = types.bool;
       default = true;
@@ -26,7 +25,7 @@ in {
     };
   };
 
-  config = mkIf cfg.enable {
+  config = {
     home.packages = [
       (
         if cfg.gruvboxSyntax

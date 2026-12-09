@@ -6,7 +6,6 @@
   ...
 }:
 with lib; let
-  cfg = config.modules.herdr;
   system = pkgs.stdenv.hostPlatform.system;
   appPackages = inputs.herdr-app.packages.${system};
   codeyRepo = "${config.home.homeDirectory}/Projects/herdr-codey";
@@ -14,11 +13,7 @@ with lib; let
   # Mods are not listed here: the activation copies every directory under
   # ${codeyRepo}/mods, so adding or renaming a mod in the repo is enough.
 in {
-  options.modules.herdr = {
-    enable = mkEnableOption "herdr (terminal multiplexer and desktop app)";
-  };
-
-  config = mkIf cfg.enable {
+  config = {
     home.packages = [
       # Terminal agent multiplexer.
       pkgs.herdr
