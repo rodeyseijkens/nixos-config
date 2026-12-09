@@ -18,14 +18,10 @@
     ];
   };
 
+  # Chrome, DevPod and TigerVNC come from the workstation feature.
   modules = {
     # Browser
-    defaultBrowser = "google-chrome";
     zen-browser.enable = true;
-    google-chrome = {
-      enable = true;
-      initialSpawnWorkspace = "10";
-    };
 
     # Code editors
     vscode.enable = true;
@@ -35,15 +31,11 @@
     herdr.enable = true;
     superwhisper.enable = true;
 
-    # DevPod
-    devpod.enable = true;
-
     # File managers
     nautilus.enable = true;
 
     # Misc
     spicetify.enable = true;
-    tigervnc.enable = true;
     telegram.enable = true;
   };
 }
