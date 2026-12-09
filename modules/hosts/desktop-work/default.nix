@@ -9,6 +9,7 @@
     modules = [
       self.nixosModules.base
       self.nixosModules.audio
+      self.nixosModules.secrets
       ./_hardware-configuration.nix
       ./_configuration.nix
       ({username, ...}: {
