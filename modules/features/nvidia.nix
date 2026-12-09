@@ -1,17 +1,10 @@
 {
-  lib,
-  pkgs,
-  config,
-  ...
-}:
-with lib; let
-  cfg = config.drivers.nvidiagpu;
-in {
-  options.drivers.nvidiagpu = {
-    enable = mkEnableOption "Enable Nvidia Drivers";
-  };
-
-  config = mkIf cfg.enable {
+  # Nvidia GPU with the open kernel module, stable driver and Vulkan tools.
+  flake.nixosModules.nvidia = {
+    pkgs,
+    config,
+    ...
+  }: {
     boot.kernelParams = ["nvidia.NVreg_PreserveVideoMemoryAllocations=1"];
 
     # Matches CachyOS-Settings: skip zeroing system memory before handing it to
