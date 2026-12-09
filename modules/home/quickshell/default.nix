@@ -18,7 +18,7 @@ in {
     programs.quickshell = {
       enable = true;
       # Config lives at ~/.config/quickshell/shell/ → named config "shell".
-      # Must match the `qs -c shell ipc call …` binds in hyprland/binds.nix.
+      # Must match the `qs -c shell ipc call …` binds in features/hyprland/_home/binds.nix.
       activeConfig = "shell";
       systemd = {
         enable = true;
