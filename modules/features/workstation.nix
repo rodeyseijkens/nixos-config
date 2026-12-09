@@ -13,15 +13,15 @@
   };
 
   flake.homeModules.workstation = {
+    imports = [
+      self.homeModules.google-chrome
+      self.homeModules.devpod
+      self.homeModules.tigervnc
+    ];
+
     modules = {
       defaultBrowser = "google-chrome";
-      google-chrome = {
-        enable = true;
-        initialSpawnWorkspace = "10";
-      };
-
-      devpod.enable = true;
-      tigervnc.enable = true;
+      google-chrome.initialSpawnWorkspace = "10";
     };
   };
 }

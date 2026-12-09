@@ -15,7 +15,10 @@
       ./_configuration.nix
       ({username, ...}: {
         networking.hostName = "desktop-work";
-        home-manager.users.${username}.imports = [./_home-configuration.nix];
+        home-manager.users.${username}.imports = [
+          ./_home-configuration.nix
+          self.homeModules.vesktop
+        ];
       })
     ];
   };

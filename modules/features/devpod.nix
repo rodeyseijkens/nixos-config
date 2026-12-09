@@ -1,14 +1,7 @@
 {
-  pkgs,
-  lib,
-  config,
-  ...
-}:
-with lib; let
-  cfg = config.modules.devpod;
-in {
-  options.modules.devpod = {enable = mkEnableOption "devpod";};
-  config = mkIf cfg.enable {
+  # DevPod desktop with the AWS and Docker CLIs it drives, and the SSH agent
+  # socket where DevPod looks for it.
+  flake.homeModules.devpod = {pkgs, ...}: {
     services.ssh-agent.enable = true;
 
     systemd.user.services.devpod-ssh-symlink = {
