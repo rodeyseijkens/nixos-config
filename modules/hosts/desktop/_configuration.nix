@@ -1,9 +1,5 @@
 {...}: {
-  # Desktop Environment Power Management
-  powerManagement.cpuFreqGovernor = "performance";
-
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
+  # GPU, boot loader and CPU governor come from the home-rig machine module.
   boot.kernelVariant = "cachyos";
 
   # Aarambh boot menu on the desktop ESP. The work ESP is listed by PARTUUID.
@@ -43,10 +39,4 @@
 
   # Trust the portless local CA in the system bundle
   modules.portless.enable = true;
-
-  # Driver Options
-  drivers = {
-    amdgpu.enable = false;
-    nvidiagpu.enable = true;
-  };
 }

@@ -8,7 +8,7 @@
     specialArgs = config.nixosSpecialArgs;
     modules = [
       self.nixosModules.base
-      self.nixosModules.audio
+      self.nixosModules.home-rig
       self.nixosModules.secrets
       self.nixosModules.gaming
       self.nixosModules.star-citizen
