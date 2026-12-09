@@ -55,6 +55,7 @@
     theme = import ../modules/features/theme/_theme.nix;
     devColorsQml = import ../modules/home/quickshell/_tokens.nix {
       colors = theme.palette;
+      inherit (theme) font;
     };
 
     devColors = pkgs.writeText "dev-Colors.qml" devColorsQml;

@@ -36,9 +36,9 @@ with lib; let
     "browser.search.region" = "NL";
     "browser.startup.homepage" = "https://duckduckgo.com/";
     "browser.toolbars.bookmarks.visibility" = "always";
-    "font.name.monospace.x-western" = "Maple Mono NF CN";
-    "font.name.sans-serif.x-western" = "Maple Mono NF CN";
-    "font.name.serif.x-western" = "Maple Mono NF CN";
+    "font.name.monospace.x-western" = config.stylix.fonts.monospace.name;
+    "font.name.sans-serif.x-western" = config.stylix.fonts.sansSerif.name;
+    "font.name.serif.x-western" = config.stylix.fonts.serif.name;
     "privacy.donottrackheader.enabled" = true;
     "privacy.globalprivacycontrol.enabled" = false;
     "privacy.history.custom" = true;
