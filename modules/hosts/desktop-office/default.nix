@@ -10,6 +10,7 @@
       self.nixosModules.base
       self.nixosModules.audio
       self.nixosModules.secrets
+      self.nixosModules.workstation
       ./_hardware-configuration.nix
       ./_configuration.nix
       ({username, ...}: {

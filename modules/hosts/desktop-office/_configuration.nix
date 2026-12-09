@@ -17,12 +17,4 @@
     amdgpu.enable = true;
     nvidiagpu.enable = false;
   };
-
-  services = {
-    tailscale.enable = true;
-  };
-
-  flatpaks = [
-    "io.beekeeperstudio.Studio"
-  ];
 }

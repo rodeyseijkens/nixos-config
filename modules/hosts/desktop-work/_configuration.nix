@@ -10,12 +10,4 @@
 
   # Trust the portless local CA in the system bundle
   modules.portless.enable = true;
-
-  services = {
-    tailscale.enable = true;
-  };
-
-  flatpaks = [
-    "io.beekeeperstudio.Studio"
-  ];
 }
