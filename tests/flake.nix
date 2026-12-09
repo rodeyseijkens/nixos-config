@@ -52,25 +52,9 @@
     # Nix-generated at HM switch); shared with quickshell/default.nix so the
     # shapes cannot drift, and shared here so lint, drift-check and the repo's
     # dev-run copy come from the exact same bytes.
+    theme = import ../modules/features/theme/_theme.nix;
     devColorsQml = import ../modules/home/quickshell/_tokens.nix {
-      colors = {
-        base00 = "1D2021";
-        base01 = "3C3836";
-        base02 = "504945";
-        base03 = "665C54";
-        base04 = "BDAE93";
-        base05 = "D5C4A1";
-        base06 = "EBDBB2";
-        base07 = "FBF1C7";
-        base08 = "FB4934";
-        base09 = "FE8019";
-        base0A = "D79921";
-        base0B = "458588";
-        base0C = "689D6A";
-        base0D = "98971A";
-        base0E = "D16286";
-        base0F = "D65D0E";
-      };
+      colors = theme.palette;
     };
 
     devColors = pkgs.writeText "dev-Colors.qml" devColorsQml;
