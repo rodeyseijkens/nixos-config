@@ -179,5 +179,6 @@
   "conventionalCommits.promptBody": false,
   "conventionalCommits.gitmoji": false,
   "kilo-code.new.agentManager.terminalButtonDestination": "vscode",
-  "biome.suggestInstallingGlobally": false
+  "biome.suggestInstallingGlobally": false,
+  "security.promptForRemoteFileProtocolHandling": false
 }
