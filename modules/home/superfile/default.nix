@@ -5,7 +5,7 @@
   ...
 }: let
   # Keep Superfile's theme aligned with the custom Stylix palette in
-  # modules/core/stylix.nix (Rodey Gruvb0x / gruvbox-material-dark-hard).
+  # modules/features/theme/_theme.nix (Rodey Gruvb0x / gruvbox-material-dark-hard).
   gruvboxTheme = {
     code_syntax_highlight = "gruvbox";
 

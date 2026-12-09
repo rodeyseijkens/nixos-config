@@ -1,7 +1,7 @@
 
 # Gruvb0x — Rodey's gruvbox-material-dark-hard variant of herdr's built-in gruvbox theme.
 # Base palette is gruvbox-dark (Pavel Pertsev), recoloured to match the Rodey Gruvb0x
-# base16 scheme defined in modules/core/stylix.nix (gruvbox-material-dark-hard with
+# base16 scheme defined in modules/features/theme/_theme.nix (gruvbox-material-dark-hard with
 # base0B swapped to #458588). panel_bg is pinned to a solid gruvbox-material bg so the
 # sidebar/tab bar/status bar are fully opaque; the pane area stays translucent via the
 # terminal emulator (ghostty).
