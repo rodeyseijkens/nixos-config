@@ -16,7 +16,13 @@
       ./_configuration.nix
       ({username, ...}: {
         networking.hostName = "desktop";
-        home-manager.users.${username}.imports = [./_home-configuration.nix];
+        home-manager.users.${username}.imports = [
+          ./_home-configuration.nix
+          self.homeModules.vesktop
+          self.homeModules.obs-studio
+          self.homeModules.printing3d
+          self.homeModules.tiled
+        ];
       })
     ];
   };

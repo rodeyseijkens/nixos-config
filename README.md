@@ -52,7 +52,7 @@ Hyprlock (EXPAND)
 - [flake.nix](flake.nix) inputs, and `mkFlake` over the flake-parts modules in `modules/` ([flake-parts](https://flake.parts) + [import-tree](https://github.com/vic/import-tree), the dendritic layout)
 - [modules](modules) 🍱 every `.nix` file here is a flake-parts module, picked up automatically; files and directories starting with `_` are skipped, and so are `core/` and `home/` (plain NixOS and Home Manager trees, see below)
   - [flake](modules/flake/) 🧩 flake-parts setup: systems, formatter, and the `specialArgs` the plain trees below still take
-  - [features](modules/features/) 🎮 one file per feature, holding its NixOS and Home Manager halves (`flake.nixosModules.<name>`, `flake.homeModules.<name>`); a bigger feature is a directory whose `default.nix` declares both and keeps its Home Manager files under `_home/` (see [hyprland](modules/features/hyprland/)); [workstation](modules/features/workstation.nix) is the work setup that `desktop-work` and `desktop-office` share
+  - [features](modules/features/) 🎮 one file per feature, holding its NixOS and Home Manager halves (`flake.nixosModules.<name>`, `flake.homeModules.<name>`); a bigger feature is a directory whose `default.nix` declares both and keeps its Home Manager files under `_home/` (see [hyprland](modules/features/hyprland/)); an app with nothing system-wide is only a `homeModules.<name>`, which a host lists in its `home-manager.users.<user>.imports`; [workstation](modules/features/workstation.nix) is the work setup that `desktop-work` and `desktop-office` share
   - [machines](modules/machines/) 🔩 one file per physical PC, for what follows the hardware (GPU, boot loader, monitors, sound cards); [home-rig](modules/machines/home-rig.nix) is the PC that `desktop` and `desktop-work` both install on
   - [hosts](modules/hosts/) 🌳 one directory per host: `default.nix` declares `nixosConfigurations.<host>` and lists the features it imports; `_configuration.nix`, `_home-configuration.nix` and `_hardware-configuration.nix` hold its own settings
     - [desktop](modules/hosts/desktop/) 🖥️ Desktop specific configuration
@@ -853,11 +853,7 @@ Configuration lives in `modules/home/superwhisper.nix` and does three things:
 
 Superwhisper needs Wayland (Hyprland, KDE Plasma or GNOME) and systemd. On Hyprland it registers its own hold-to-talk shortcut; `SUPER + period` is also bound to `superwhisper record` as a manual toggle.
 
-Toggle per-host in `modules/hosts/<host>/_home-configuration.nix`:
-
-```nix
-modules.superwhisper.enable = true;
-```
+Every host gets it, from `modules/home/superwhisper.nix`.
 
 </details>
 
