@@ -1,24 +1,14 @@
-{
-  inputs,
-  self,
-  config,
-  ...
-}: {
-  flake.nixosConfigurations.desktop-work = inputs.nixpkgs.lib.nixosSystem {
-    specialArgs = config.nixosSpecialArgs;
+{self, ...}: {
+  hosts.desktop-work = {
     modules = [
-      self.nixosModules.base
       self.nixosModules.home-rig
       self.nixosModules.workstation
       ./_hardware-configuration.nix
       ./_configuration.nix
-      ({username, ...}: {
-        networking.hostName = "desktop-work";
-        home-manager.users.${username}.imports = [
-          ./_home-configuration.nix
-          self.homeModules.vesktop
-        ];
-      })
+    ];
+    homeModules = [
+      ./_home-configuration.nix
+      self.homeModules.vesktop
     ];
   };
 }
