@@ -5,7 +5,8 @@
   config,
   ...
 }:
-with lib; let
+with lib;
+let
   flatpakPackages = config.flatpaks;
 in {
   imports = [inputs.nix-flatpak.nixosModules.nix-flatpak];

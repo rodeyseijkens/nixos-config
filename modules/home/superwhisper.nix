@@ -4,7 +4,8 @@
   config,
   ...
 }:
-with lib; let
+with lib;
+let
   superwhisper = pkgs.stdenv.mkDerivation {
     pname = "superwhisper";
     version = "1.2.0";

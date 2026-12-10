@@ -5,7 +5,8 @@
   inputs,
   ...
 }:
-with lib; let
+with lib;
+let
   colors = config.lib.stylix.colors;
   system = pkgs.stdenv.hostPlatform.system;
   mitos = inputs.mitos.packages.${system}.default;
