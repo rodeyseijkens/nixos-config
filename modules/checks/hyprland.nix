@@ -31,6 +31,16 @@ in {
         set -uo pipefail
         STATUS=0
 
+        # Without these inputs both tools would report nothing and pass.
+        if [ ! -f ${schema} ]; then
+          echo "no hl.meta.lua in ${nixos.programs.hyprland.package}"
+          exit 1
+        fi
+        if [ ! -f ${configDir}/hyprland.lua ]; then
+          echo "no hypr/hyprland.lua in ${host}'s Home Manager config"
+          exit 1
+        fi
+
         # Type check against the real schema; no mocks.
         WORK="$TMPDIR/luals"
         mkdir -p "$WORK"
