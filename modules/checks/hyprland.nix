@@ -66,7 +66,7 @@ in {
         fi
 
         # Exit 0 is clean, 1 is findings, anything else (a syntax error, a
-        # missing tool) fails outright. Two findings are hyprvalidate's own
+        # missing tool) fails outright, and so does a crash. Two findings are hyprvalidate's own
         # mistakes: the schema defines hl.on as __HL_API.on, and the second
         # SUPER + SHIFT + CTRL + HOME bind is the one that leaves the clean
         # submap.
@@ -74,6 +74,11 @@ in {
         case $? in
           0) ;;
           1)
+            # A Python traceback also exits 1, without findings.
+            if ! grep -q 'issue(s) found\.' <<<"$HV"; then
+              echo "$HV"
+              STATUS=1
+            fi
             ISSUES=$(grep '\[' <<<"$HV" \
               | grep -v -F -e "hl.on: 'on' is not a member of HL.API" \
                 -e "'SUPER + SHIFT + CTRL + HOME' is bound more than once" \
