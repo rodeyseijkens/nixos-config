@@ -5,7 +5,8 @@
   inputs,
   ...
 }:
-with lib; let
+with lib;
+let
   system = pkgs.stdenv.hostPlatform.system;
   appPackages = inputs.herdr-app.packages.${system};
   codeyRepo = "${config.home.homeDirectory}/Projects/herdr-codey";

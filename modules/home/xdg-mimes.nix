@@ -4,7 +4,8 @@
   config,
   ...
 }:
-with lib; let
+with lib;
+let
   defaultApps = {
     browser = ["${config.modules.defaultBrowser}.desktop"];
     text = ["org.gnome.TextEditor.desktop"];

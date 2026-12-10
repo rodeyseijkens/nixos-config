@@ -5,7 +5,8 @@
   inputs,
   ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.modules.t3code;
   system = pkgs.stdenv.hostPlatform.system;
   versions = import "${inputs.t3code.outPath}/versions.nix";

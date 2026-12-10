@@ -8,7 +8,8 @@
     osConfig,
     ...
   }:
-    with lib; let
+    with lib;
+    let
       cfg = config.modules.google-chrome;
 
       chrome = pkgs.google-chrome.override {

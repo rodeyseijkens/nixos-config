@@ -34,18 +34,19 @@ in {
     });
   };
 
-  config.flake.nixosConfigurations = lib.mapAttrs (name: host:
-    inputs.nixpkgs.lib.nixosSystem {
-      specialArgs = config.nixosSpecialArgs;
-      modules =
-        [self.nixosModules.base]
-        ++ host.modules
-        ++ [
-          ({username, ...}: {
-            networking.hostName = name;
-            home-manager.users.${username}.imports = host.homeModules;
-          })
-        ];
-    })
-  config.hosts;
+  config.flake.nixosConfigurations =
+    lib.mapAttrs (name: host:
+      inputs.nixpkgs.lib.nixosSystem {
+        specialArgs = config.nixosSpecialArgs;
+        modules =
+          [self.nixosModules.base]
+          ++ host.modules
+          ++ [
+            ({username, ...}: {
+              networking.hostName = name;
+              home-manager.users.${username}.imports = host.homeModules;
+            })
+          ];
+      })
+    config.hosts;
 }
