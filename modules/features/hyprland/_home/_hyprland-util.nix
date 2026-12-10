@@ -45,7 +45,7 @@ in rec {
     locked = true;
     repeating = true;
   };
-  bindMouse = bindWith { };  # mouse: prefix in key suffices
+  bindMouse = bindWith {}; # mouse: prefix in key suffices
   bindRelease = bindWith {release = true;};
 
   # Raw curve constructor: renders `hl.curve("name", { type = ..., ... })`.
