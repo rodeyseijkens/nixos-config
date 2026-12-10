@@ -20,7 +20,7 @@
     # pinned to that nixpkgs revision.
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
 
-    alejandra.url = "github:kamadorueda/alejandra/4.0.0";
+    alejandra.url = "github:kamadorueda/alejandra/5.0.0";
 
     nix-gaming.url = "github:fufexan/nix-gaming";
     nix-citizen = {
