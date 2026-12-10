@@ -4,7 +4,7 @@
   options,
   ...
 }: let
-  inherit (import ./_hyprland-util.nix { inherit lib; }) bind exec closeactive submap curve;
+  inherit (import ./_hyprland-util.nix {inherit lib;}) bind exec closeactive submap curve;
 
   # Color helper functions
   rgb = color: "rgb(${color})";
@@ -77,15 +77,19 @@
       parts = map lib.trim (lib.splitString "," line);
       head = builtins.head parts;
       rest = builtins.tail parts;
-      base = {
-        output = head;
-        mode = getNth 0 rest;
-        position = getNth 1 rest;
-        scale = getNth 2 rest;
-      } // (parseOptionalMonitorArgs (lib.drop 3 rest));
+      base =
+        {
+          output = head;
+          mode = getNth 0 rest;
+          position = getNth 1 rest;
+          scale = getNth 2 rest;
+        }
+        // (parseOptionalMonitorArgs (lib.drop 3 rest));
       # Safely get the nth element or null if out of bounds.
       getNth = n: xs:
-        if builtins.length xs > n then builtins.elemAt xs n else null;
+        if builtins.length xs > n
+        then builtins.elemAt xs n
+        else null;
     in
       lib.filterAttrs (_: v: v != null) base;
   in
@@ -94,22 +98,24 @@
   # Parse optional monitor args (e.g. "transform, 3" / "vrr, 1" / "disabled") into fields.
   parseOptionalMonitorArgs = args: let
     go = acc: xs:
-      if builtins.length xs == 0 then acc
-      else
-        let
-          key = builtins.elemAt xs 0;
-          hasVal = builtins.length xs >= 2;
-          val =
-            if hasVal
-            then builtins.fromJSON (builtins.elemAt xs 1)
-            else true;
-          remaining =
-            if hasVal then lib.drop 2 xs else lib.drop 1 xs;
-        in go (acc // { ${key} = val; }) remaining;
+      if builtins.length xs == 0
+      then acc
+      else let
+        key = builtins.elemAt xs 0;
+        hasVal = builtins.length xs >= 2;
+        val =
+          if hasVal
+          then builtins.fromJSON (builtins.elemAt xs 1)
+          else true;
+        remaining =
+          if hasVal
+          then lib.drop 2 xs
+          else lib.drop 1 xs;
+      in
+        go (acc // {${key} = val;}) remaining;
   in
     go {} args;
 in {
-
   # Define options for monitor configuration
   options.monitors.hyprland = {
     enable = lib.mkEnableOption "custom monitor configuration";

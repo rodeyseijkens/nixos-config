@@ -9,7 +9,6 @@ with lib; let
   system = pkgs.stdenv.hostPlatform.system;
   appPackages = inputs.herdr-app.packages.${system};
   codeyRepo = "${config.home.homeDirectory}/Projects/herdr-codey";
-
   # Mods are not listed here: the activation copies every directory under
   # ${codeyRepo}/mods, so adding or renaming a mod in the repo is enough.
 in {
