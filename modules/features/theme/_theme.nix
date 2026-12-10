@@ -1,5 +1,5 @@
 # The theme's values, written once. ./default.nix feeds them to Stylix and
-# tests/flake.nix reads them for its Colors.qml stand-in. Every other module
+# modules/checks/quickshell.nix reads them for its Colors.qml stand-in. Every other module
 # reads them back from Stylix: config.lib.stylix.colors and config.stylix.fonts.
 {
   # base16, without the leading "#".
