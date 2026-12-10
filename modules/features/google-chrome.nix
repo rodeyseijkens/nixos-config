@@ -5,6 +5,7 @@
     pkgs,
     lib,
     config,
+    osConfig,
     ...
   }:
     with lib; let
@@ -15,21 +16,32 @@
           "--enable-features=UseOzonePlatform"
           "--ozone-platform=wayland"
           "--profile-directory=Default"
-          # Dawn (WebGPU) cannot open the NVIDIA Vulkan ICD from the sandboxed GPU
+          # Dawn (WebGPU) cannot open the Vulkan ICD from the sandboxed GPU
           # process, so WebGPU silently falls back to the slow OpenGL compatibility
           # path (~100fps with stutters). Without the sandbox Dawn uses Vulkan and
           # runs at the full refresh rate (165fps, no stutter on an RTX 3080).
+          # Only measured on NVIDIA.
           "--disable-gpu-sandbox"
         ];
       };
 
       # NixOS keeps Vulkan ICDs in /run/opengl-driver, which the Vulkan loader does
       # not scan by default, and the session environment does not export
-      # VK_ICD_FILENAMES. Point the loader at the NVIDIA ICD so Dawn can use Vulkan.
+      # VK_ICD_FILENAMES. Point the loader at the ICD for the host's GPU driver so
+      # Dawn can use Vulkan. Hosts with neither driver keep the loader's default.
+      icdFiles = {
+        nvidia = "nvidia_icd.json";
+        amdgpu = "radeon_icd.x86_64.json";
+      };
+      gpuDriver = findFirst (d: icdFiles ? ${d}) null osConfig.services.xserver.videoDrivers;
+      icdExports = optionalString (gpuDriver != null) (let
+        icd = "/run/opengl-driver/share/vulkan/icd.d/${icdFiles.${gpuDriver}}";
+      in ''
+        export VK_ICD_FILENAMES="${icd}"
+        export VK_DRIVER_FILES="${icd}"
+      '');
       chromeVulkan = pkgs.writeShellScript "google-chrome-vulkan" ''
-        export VK_ICD_FILENAMES="/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json"
-        export VK_DRIVER_FILES="/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json"
-        exec "${chrome}/bin/google-chrome-stable" "$@"
+        ${icdExports}exec "${chrome}/bin/google-chrome-stable" "$@"
       '';
 
       # Launcher: under Hyprland, the first google-chrome window (when no other
