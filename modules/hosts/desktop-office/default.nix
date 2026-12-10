@@ -8,15 +8,11 @@
     specialArgs = config.nixosSpecialArgs;
     modules = [
       self.nixosModules.base
-      self.nixosModules.audio
-      self.nixosModules.amdgpu
+      self.nixosModules.office-rig
       self.nixosModules.workstation
       ./_hardware-configuration.nix
       ./_configuration.nix
-      ({username, ...}: {
-        networking.hostName = "desktop-office";
-        home-manager.users.${username}.imports = [./_home-configuration.nix];
-      })
+      {networking.hostName = "desktop-office";}
     ];
   };
 }
