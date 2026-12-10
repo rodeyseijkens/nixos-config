@@ -58,9 +58,11 @@ Hyprlock (EXPAND)
     - [desktop](modules/hosts/desktop/) 🖥️ Desktop specific configuration
     - [desktop-office](modules/hosts/desktop-office/) 🏢 Office desktop specific configuration
     - [desktop-work](modules/hosts/desktop-work/) 🖥️ Work desktop specific configuration
+  - [checks](modules/checks/) 🧪 `nix flake check`: each host's Hyprland config against its Hyprland schema, the Quickshell QML lint and unit tests, and the calendar sync; `nix develop` has the same tools for the working tree (`qml-check`, `qml-regen`, `qml-test`)
   - [base.nix](modules/base.nix) ⚙️ `nixosModules.base`, what every host imports: Stylix, the Hyprland feature, and everything in `core/`
   - [core](modules/core/) ⚙️ Core NixOS configuration (plain NixOS modules, all imported; features move out of here into `features/`)
   - [home](modules/home/) 🏠 my [Home-Manager](https://github.com/nix-community/home-manager) config (plain Home Manager modules, all imported by `core/user.nix`)
+- [tests](tests/) 🧪 fixtures the checks read, and the QEMU boot test `tests/aarambh/run.sh`, which needs KVM and so stays a script
 - [wallpapers](wallpapers/) 🌄 wallpapers collection
 
 ## 📓 Components

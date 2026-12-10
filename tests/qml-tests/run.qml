@@ -1,7 +1,7 @@
 // Unit tests for the shell modules that run without Quickshell (services/Lib.qml,
 // services/WindowFocus.js, notifications/RowLifecycle.js, Ui/PanelCursor.qml,
 // the elsewhen model),
-// headless via the qtdeclarative `qml` runner: `nix develop tests -c qml-test`.
+// headless via the qtdeclarative `qml` runner: `nix develop -c qml-test`.
 // The tests cross the same interface callers do; expected values are
 // hand-computed.
 import QtQml
