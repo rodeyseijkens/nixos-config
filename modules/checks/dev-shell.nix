@@ -8,7 +8,7 @@
     devShells.default = pkgs.mkShell {
       packages = with config.packages;
         [qml-check qml-lint qml-regen qml-test hyprvalidate]
-        ++ (with pkgs; [lua lua-language-server quickshell qt6.qtdeclarative]);
+        ++ (with pkgs; [lua5_5 lua-language-server quickshell qt6.qtdeclarative]);
       shellHook = ''
         echo "nix flake check          run every check (hypr-<host>, qml-lint, qml-test, calendar-sync)"
         echo "qml-check [config-dir]   lint the working tree's QML and check Colors.qml drift"

@@ -27,8 +27,14 @@ in {
         })
         hyprFiles);
     in
-      pkgs.runCommand "hypr-${host}" {nativeBuildInputs = [hyprvalidate pkgs.lua-language-server];} ''
-        set -uo pipefail
+      # hyprvalidate runs luac for its syntax gate: lua5_5 is the Lua that
+      # Hyprland links.
+      pkgs.runCommand "hypr-${host}" {nativeBuildInputs = [hyprvalidate pkgs.lua5_5 pkgs.lua-language-server];} ''
+        # stdenv runs builders with -e; both tools exit non-zero on findings,
+        # so STATUS collects the verdict instead. Here-strings, not pipes, feed
+        # grep -q: an early match would SIGPIPE the echo and, under pipefail,
+        # turn a hit into a miss.
+        set +e -uo pipefail
         STATUS=0
 
         # Without these inputs both tools would report nothing and pass.
@@ -50,23 +56,38 @@ in {
         echo '{"workspace.library": ["."], "diagnostics.severity.undefined-field": "Warning"}' > "$WORK/.luarc.json"
         OUT=$(HOME="$TMPDIR" lua-language-server --check "$WORK" \
           --logpath "$TMPDIR/luals-log" --metapath "$TMPDIR/luals-meta" 2>&1 || true)
-        if echo "$OUT" | grep -q 'Undefined field'; then
-          echo "$OUT" | grep 'Undefined field'
+        if ! grep -q 'Diagnosis complete' <<<"$OUT"; then
+          echo "$OUT"
+          echo "lua-language-server did not finish its check"
+          STATUS=1
+        elif grep -q 'Undefined field' <<<"$OUT"; then
+          grep 'Undefined field' <<<"$OUT"
           STATUS=1
         fi
 
-        # hyprvalidate does not know the animation, bezier and workspace
-        # keywords, so those reports are noise.
-        ISSUES=$(hyprvalidate check ${configDir} --stub ${schema} 2>&1 \
-          | grep "\[" \
-          | grep -v "'animations\\.animation' is not a known" \
-          | grep -v "'animations\\.bezier' is not a known" \
-          | grep -v "'workspace' is not a known" \
-          || true)
-        if [ -n "$ISSUES" ]; then
-          echo "$ISSUES"
-          STATUS=1
-        fi
+        # Exit 0 is clean, 1 is findings, anything else (a syntax error, a
+        # missing tool) fails outright. Two findings are hyprvalidate's own
+        # mistakes: the schema defines hl.on as __HL_API.on, and the second
+        # SUPER + SHIFT + CTRL + HOME bind is the one that leaves the clean
+        # submap.
+        HV=$(hyprvalidate check ${configDir} --stub ${schema} 2>&1)
+        case $? in
+          0) ;;
+          1)
+            ISSUES=$(grep '\[' <<<"$HV" \
+              | grep -v -F -e "hl.on: 'on' is not a member of HL.API" \
+                -e "'SUPER + SHIFT + CTRL + HOME' is bound more than once" \
+              || true)
+            if [ -n "$ISSUES" ]; then
+              echo "$ISSUES"
+              STATUS=1
+            fi
+            ;;
+          *)
+            echo "$HV"
+            STATUS=1
+            ;;
+        esac
 
         [ "$STATUS" -eq 0 ] && touch $out
         exit "$STATUS"
