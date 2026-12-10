@@ -9,7 +9,6 @@
     modules = [
       self.nixosModules.base
       self.nixosModules.home-rig
-      self.nixosModules.secrets
       self.nixosModules.workstation
       ./_hardware-configuration.nix
       ./_configuration.nix

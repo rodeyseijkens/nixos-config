@@ -1,19 +1,17 @@
 {
   config,
-  lib,
   pkgs,
   username,
   ...
 }: let
-  cfg = config.modules.portless;
   userHome = config.users.users.${username}.home;
   stateDir = "${userHome}/.portless";
   managedCa = ./portless-ca.pem;
   managedCaKey = config.sops.secrets.portless-ca-key.path;
 in {
-  options.modules.portless.enable = lib.mkEnableOption "portless local HTTPS proxy";
-
-  config = lib.mkIf cfg.enable {
+  # Every host trusts the shared Portless CA and runs the proxy, so this has no
+  # enable flag. The CA key comes from sops, which base imports.
+  config = {
     # Keep the trust anchor in the flake, and its signing key in SOPS. The
     # activation script seeds Portless's state from these managed files.
     security.pki.certificateFiles = [managedCa];
