@@ -5,8 +5,9 @@
 }: let
   theme = import ./_theme.nix;
 in {
-  # Stylix with the Gruvbox palette, Maple Mono, Bibata cursors and Papirus
-  # icons. Importing the NixOS module brings the Home Manager half along.
+  # Stylix with the Gruvbox palette, Maple Mono, Bibata cursors, Papirus
+  # icons and the Colloid GTK theme. Importing the NixOS module brings the Home
+  # Manager half along.
   flake.nixosModules.theme = {
     lib,
     pkgs,
@@ -62,7 +63,29 @@ in {
     home-manager.sharedModules = [self.homeModules.theme];
   };
 
-  flake.homeModules.theme = {pkgs, ...}: {
+  flake.homeModules.theme = {
+    lib,
+    pkgs,
+    ...
+  }: {
+    # Colloid instead of Stylix's adw-gtk3. Stylix sets gtk.theme at normal
+    # priority, so this has to be forced; its colour CSS still applies on top.
+    # The name must match the directory the package installs under
+    # share/themes. hyprland/_home/env.nix reads it back for GTK_THEME.
+    gtk = {
+      enable = true;
+      theme = lib.mkForce {
+        name = "Colloid-Green-Dark-Gruvbox";
+        package = pkgs.colloid-gtk-theme.override {
+          colorVariants = ["dark"];
+          themeVariants = ["green"];
+          tweaks = ["gruvbox" "rimless" "float"];
+        };
+      };
+      gtk3.extraConfig.gtk-application-prefer-dark-theme = 1;
+      gtk4.extraConfig.gtk-application-prefer-dark-theme = 1;
+    };
+
     stylix = {
       icons = {
         enable = true;
