@@ -1,11 +1,5 @@
 {...}: {
-  # Desktop Environment Power Management
-  powerManagement.cpuFreqGovernor = "performance";
-
-  boot.loader.grub.enable = true;
-  boot.loader.grub.device = "nodev";
-  boot.loader.grub.efiSupport = true;
-  boot.loader.efi.canTouchEfiVariables = true;
-
+  # GPU, boot loader, CPU governor and monitors come from the office-rig machine
+  # module.
   networking.firewall.allowedTCPPortsCustom = [];
 }
