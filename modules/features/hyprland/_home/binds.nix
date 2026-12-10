@@ -186,7 +186,8 @@ in {
         (bind "SUPER SHIFT, B" (exec "zen-beta"))
       ]
       ++ lib.optionals (chatAndGames != []) [
-        (bind "SUPER SHIFT, D" (exec (lib.concatStringsSep " & " chatAndGames)))
+        # toLua escapes the joined commands, which features add as free text.
+        (bind "SUPER SHIFT, D" (mkLuaInline "hl.dsp.exec_cmd(${lib.generators.toLua {} (lib.concatStringsSep " & " chatAndGames)})"))
       ];
   };
 }
