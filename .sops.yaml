@@ -23,25 +23,6 @@ creation_rules:
           - *desktop-work
           - *desktop-office
 
-  # Per-host secrets: only that host + admin recovery key
-  - path_regex: ^secrets/hosts/desktop\.yaml$
-    key_groups:
-      - age:
-          - *admin
-          - *desktop
-
-  - path_regex: ^secrets/hosts/desktop-work\.yaml$
-    key_groups:
-      - age:
-          - *admin
-          - *desktop-work
-
-  - path_regex: ^secrets/hosts/desktop-office\.yaml$
-    key_groups:
-      - age:
-          - *admin
-          - *desktop-office
-
   # Shared Portless CA signing key: trusted by all configured hosts.
   - path_regex: ^secrets/portless-ca-key\.yaml$
     key_groups:

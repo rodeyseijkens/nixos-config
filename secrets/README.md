@@ -12,7 +12,7 @@ secrets-helper host-key
 
 2. **Add that recipient to `.sops.yaml`**
 
-Add the printed `age1...` key to the correct host entry/rule.
+Add the printed `age1...` key under `keys` and to the shared recipients list.
 
 3. **Create or update shared secrets**
 
@@ -41,14 +41,6 @@ Expected: `/run/secrets/git-credentials` exists.
 ## Shared Portless CA
 
 `portless-ca-key.yaml` stores the shared Portless CA signing key encrypted for all configured hosts. The public certificate lives at `modules/core/portless/portless-ca.pem`. Keep the certificate and key paired; updating the CA requires replacing both and re-encrypting the secret for every host. If a host already has Portless running with a different local CA, restart its proxy after rebuilding so it loads the shared CA.
-
-## Host-only Secrets (optional)
-
-```bash
-mkdir -p secrets/hosts
-secrets-helper edit secrets/hosts/<host>.yaml
-secrets-helper add-host secrets/hosts/<host>.yaml
-```
 
 ## Daily Commands
 
