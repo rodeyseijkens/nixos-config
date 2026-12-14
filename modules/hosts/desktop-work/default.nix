@@ -8,6 +8,7 @@
     ];
     homeModules = [
       ./_home-configuration.nix
+      self.homeModules.superwhisper
       self.homeModules.vesktop
     ];
   };
