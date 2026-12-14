@@ -838,24 +838,42 @@ For full details, see `secrets/README.md`.
 </details>
 
 
-## 🎙️ Superwhisper (speech-to-text)
+## 🎙️ Dictation (speech-to-text)
 
-[Superwhisper][Superwhisper] is installed from the vendor's signed Linux release (v1.2.0, x86_64). It is enabled via the `modules.superwhisper` option on all hosts.
+Each host picks one dictation app by listing its feature in `homeModules` in `modules/hosts/<host>/default.nix`: `self.homeModules.hex` or `self.homeModules.superwhisper`. `desktop` and `desktop-office` use [Hex][Hex]; `desktop-work` keeps [Superwhisper][Superwhisper] for now. Both use the same keys:
+
+- hold `Right Alt` to talk, and let go to paste
+- `SUPER + period` starts or stops a dictation
+
+The feature fills in `modules.hyprland.dictation` and [binds.nix](modules/features/hyprland/_home/binds.nix) binds the keys. A host with neither feature gets no dictation binds.
+
+<details>
+<summary>
+Hex Configuration (EXPAND)
+</summary>
+
+`modules/features/hex.nix` imports the Home Manager module from the `hex` flake input (`github:anomalyco/hex`, built from source on our nixpkgs) and:
+
+- runs `hex service` as the `hex.service` systemd user unit, started with `graphical-session.target`
+- downloads the selected speech model at login when it is missing (`hex-model.service`)
+- binds `Right Alt` press and release to `hex dictation start` and `hex dictation stop`, and `SUPER + period` to `hex dictation toggle`
+
+Hyprland gives Hex's portal shortcuts no key, so the shortcut recorded in Hex's Settings does nothing here; the binds above do the work. Escape doesn't cancel on Wayland: run `hex dictation cancel` instead. Other settings can go in `programs.hex.settings`, keyed as `hex settings list` names them.
+
+</details>
 
 <details>
 <summary>
 Superwhisper Configuration (EXPAND)
 </summary>
 
-Configuration lives in `modules/home/superwhisper.nix` and does three things:
+`modules/features/superwhisper.nix` installs [Superwhisper][Superwhisper] from the vendor's signed Linux release (v1.2.0, x86_64) and:
 
-- Packages `superwhisper-linux-x86_64` 1.2.0 with `autoPatchelfHook` and adds it to `home.packages`
-- Starts a `superwhisper.service` systemd user unit on `graphical-session.target` with `superwhisper daemon` (auto-restart on failure)
-- Supplies the runtime dependencies the vendor expects: GTK4, gtk4-layer-shell, at-spi2-core, PipeWire/PulseAudio, wl-clipboard, ffmpeg, libnotify and Vulkan
+- packages `superwhisper-linux-x86_64` 1.2.0 with `autoPatchelfHook` and adds it to `home.packages`
+- starts a `superwhisper.service` systemd user unit on `graphical-session.target` with `superwhisper daemon` (auto-restart on failure)
+- supplies the runtime dependencies the vendor expects: GTK4, gtk4-layer-shell, at-spi2-core, PipeWire/PulseAudio, wl-clipboard, ffmpeg, libnotify and Vulkan
 
-Superwhisper needs Wayland (Hyprland, KDE Plasma or GNOME) and systemd. On Hyprland it registers its own hold-to-talk shortcut; `SUPER + period` is also bound to `superwhisper record` as a manual toggle.
-
-Every host gets it, from `modules/home/superwhisper.nix`.
+Superwhisper needs Wayland (Hyprland, KDE Plasma or GNOME) and systemd. It reads its hold-to-talk key (`Right Alt`, set in its own settings) itself; `SUPER + period` is bound to `superwhisper record` as a manual toggle.
 
 </details>
 
@@ -937,4 +955,5 @@ Other dotfiles that I learned / copy from:
 [herdr-app]: https://github.com/herdrdev/herdr-app
 [t3code]: https://t3.codes
 [Mitos]: https://mitos.computer/
+[Hex]: https://github.com/anomalyco/hex
 [Superwhisper]: https://superwhisper.com/linux/

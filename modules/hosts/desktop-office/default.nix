@@ -7,7 +7,7 @@
       ./_configuration.nix
     ];
     homeModules = [
-      self.homeModules.superwhisper
+      self.homeModules.hex
     ];
   };
 }
