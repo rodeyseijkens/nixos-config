@@ -5,7 +5,6 @@ claude = "latest"
 node = "latest"
 "npm:@antfu/ni" = "latest"
 "npm:@biomejs/biome" = "latest"
-"npm:@kilocode/cli" = "latest"
 "npm:@rodey-io/codey" = "latest"
 opencode = { version = "latest", allow_builds = ["@opencode/cli"] }
 pnpm = "latest"

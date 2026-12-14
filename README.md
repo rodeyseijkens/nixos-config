@@ -744,7 +744,6 @@ This script will:
 2. Install `pnpm@latest`
 3. Install `@antfu/ni@latest` (npm)
 4. Install `@biomejs/biome` (npm)
-5. Install `@kilocode/cli@latest` (npm)
 
 **Fallback:** Legacy projects that still pin via Volta can keep using it; `volta` remains on `PATH` alongside Mise. The two coexist; Volta shims take precedence for overlapping tool names.
 
