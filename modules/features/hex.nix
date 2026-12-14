@@ -29,6 +29,7 @@
       pipewire
       libva
     ];
+    runtimePackages = with pkgs; [curl wl-clipboard wtype ffmpeg-headless];
     alsaPlugins = pkgs.symlinkJoin {
       name = "hex-alsa-plugins";
       paths = [
@@ -69,15 +70,14 @@
       # writes the unit.
       installPhase = ''
         runHook preInstall
-        mkdir -p $out/bin
-        install -Dm755 usr/bin/hex $out/bin/.hex-wrapped
+        install -Dm755 usr/bin/hex $out/bin/hex
         cp -r usr/share $out/share
         substituteInPlace $out/share/applications/anomaly.hex.desktop \
           --replace-fail /usr/bin/hex $out/bin/hex
-        makeWrapper $out/bin/.hex-wrapped $out/bin/hex \
+        wrapProgram $out/bin/hex \
           --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibraries} \
           --set ALSA_PLUGIN_DIR ${alsaPlugins} \
-          --prefix PATH : ${lib.makeBinPath (with pkgs; [curl wl-clipboard wtype ffmpeg-headless])}
+          --prefix PATH : ${lib.makeBinPath runtimePackages}
         runHook postInstall
       '';
 
