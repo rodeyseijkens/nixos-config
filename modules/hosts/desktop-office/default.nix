@@ -6,5 +6,8 @@
       ./_hardware-configuration.nix
       ./_configuration.nix
     ];
+    homeModules = [
+      self.homeModules.superwhisper
+    ];
   };
 }

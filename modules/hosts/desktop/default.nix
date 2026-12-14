@@ -9,6 +9,7 @@
     ];
     homeModules = [
       ./_home-configuration.nix
+      self.homeModules.superwhisper
       self.homeModules.vesktop
       self.homeModules.obs-studio
       self.homeModules.printing3d
