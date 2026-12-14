@@ -57,15 +57,15 @@ in {
       default = null;
       description = "Command SUPER + period runs to start or stop a dictation.";
     };
-    holdStart = lib.mkOption {
+    holdShortcut = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      description = "Command run when Right Alt goes down, starting a hold-to-talk dictation.";
-    };
-    holdStop = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "Command run when Right Alt comes up, ending the hold-to-talk dictation.";
+      example = "anomaly.hex:dictation";
+      description = ''
+        Global shortcut (`<app id>:<name>`) that Right Alt drives. Hyprland's
+        global dispatcher hands the app the press and the release in order,
+        so the app records while the key is held.
+      '';
     };
   };
 
@@ -207,13 +207,9 @@ in {
         (bind "SUPER SHIFT, B" (exec "zen-beta"))
       ]
       ++ lib.optional (dictation.toggle != null) (bind "SUPER, period" (exec dictation.toggle))
-      # Right Alt is a modifier: ignore_mods matches its press and release
-      # whatever the modifier state reads at that moment.
-      ++ lib.optional (dictation.holdStart != null) (bindWith {ignore_mods = true;} ", Alt_R" (exec dictation.holdStart))
-      ++ lib.optional (dictation.holdStop != null) (bindWith {
-        ignore_mods = true;
-        release = true;
-      } ", Alt_R" (exec dictation.holdStop))
+      # Right Alt is a modifier: ignore_mods matches the key whatever the
+      # modifier state reads as it goes down.
+      ++ lib.optional (dictation.holdShortcut != null) (bindWith {ignore_mods = true;} ", Alt_R" (mkLuaInline "hl.dsp.global(${lib.generators.toLua {} dictation.holdShortcut})"))
       ++ lib.optionals (chatAndGames != []) [
         # toLua escapes the joined commands, which features add as free text.
         (bind "SUPER SHIFT, D" (mkLuaInline "hl.dsp.exec_cmd(${lib.generators.toLua {} (lib.concatStringsSep " & " chatAndGames)})"))
