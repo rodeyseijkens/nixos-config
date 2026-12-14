@@ -66,10 +66,11 @@ in {
         fi
 
         # Exit 0 is clean, 1 is findings, anything else (a syntax error, a
-        # missing tool) fails outright, and so does a crash. Two findings are hyprvalidate's own
-        # mistakes: the schema defines hl.on as __HL_API.on, and the second
+        # missing tool) fails outright, and so does a crash. Three findings are hyprvalidate's own
+        # mistakes: the schema defines hl.on as __HL_API.on, the second
         # SUPER + SHIFT + CTRL + HOME bind is the one that leaves the clean
-        # submap.
+        # submap, and the second Alt_R bind is hold-to-talk's release, which
+        # hyprvalidate doesn't tell from the press.
         HV=$(hyprvalidate check ${configDir} --stub ${schema} 2>&1)
         case $? in
           0) ;;
@@ -82,6 +83,7 @@ in {
             ISSUES=$(grep '\[' <<<"$HV" \
               | grep -v -F -e "hl.on: 'on' is not a member of HL.API" \
                 -e "'SUPER + SHIFT + CTRL + HOME' is bound more than once" \
+                -e "'Alt_R' is bound more than once" \
               || true)
             if [ -n "$ISSUES" ]; then
               echo "$ISSUES"

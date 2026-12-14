@@ -105,6 +105,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    hex = {
+      url = "github:anomalyco/hex";
+      # Hex built on its own nixpkgs can carry an older glibc than the GPU
+      # driver needs, and then finds no Vulkan adapter.
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+
     herdr-app = {
       url = "github:rodeyseijkens/herdr-app-nix";
       inputs.nixpkgs.follows = "nixpkgs";
