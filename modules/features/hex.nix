@@ -100,12 +100,16 @@
       # Downloads the selected model at login when it is missing, so the
       # first dictation doesn't wait on it.
       installModel = true;
+      # Record while the shortcut is held (a double tap locks it on).
+      settings.shortcut_mode = "hold";
     };
 
+    # Right Alt goes through Hex's portal shortcut, not `hex dictation start`
+    # and `stop`: Hyprland runs each exec as its own process, so on a quick tap
+    # the stop could reach Hex first and leave it recording.
     modules.hyprland.dictation = {
       toggle = "hex dictation toggle";
-      holdStart = "hex dictation start";
-      holdStop = "hex dictation stop";
+      holdShortcut = "anomaly.hex:dictation";
     };
   };
 }

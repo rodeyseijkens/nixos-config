@@ -857,7 +857,7 @@ Hex Configuration (EXPAND)
 - installs upstream's prebuilt release (the `.deb`, patched with `autoPatchelfHook`) instead of the flake's package: the flake builds Hex from source and has no binary cache. Updating means bumping `version` and `hash` in `hex.nix`, and `nix flake update hex` so the module matches
 - runs `hex service` as the `hex.service` systemd user unit, started with `graphical-session.target`
 - downloads the selected speech model at login when it is missing (`hex-model.service`)
-- binds `Right Alt` press and release to `hex dictation start` and `hex dictation stop`, and `SUPER + period` to `hex dictation toggle`
+- binds `Right Alt` to Hex's `anomaly.hex:dictation` portal shortcut through Hyprland's `global` dispatcher, in Hold mode, and `SUPER + period` to `hex dictation toggle`. The portal hands Hex the press and the release in order, which separate `hex dictation start` and `stop` processes can't promise on a quick tap
 
 Hyprland gives Hex's portal shortcuts no key, so the shortcut recorded in Hex's Settings does nothing here; the binds above do the work. Escape doesn't cancel on Wayland: run `hex dictation cancel` instead. Other settings can go in `programs.hex.settings`, keyed as `hex settings list` names them.
 
