@@ -541,6 +541,29 @@
         "type": "github"
       }
     },
+    "hex": {
+      "inputs": {
+        "home-manager": [
+          "home-manager"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797280912,
+        "narHash": "sha256-thEz8bbnj40gQgxRR07Nl98IPu9aPxURvw5Hp0QYCww=",
+        "owner": "anomalyco",
+        "repo": "hex",
+        "rev": "9a87b095bfa8f01b48265b567bd1f0b9c6c0a46a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "anomalyco",
+        "repo": "hex",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -1848,6 +1871,7 @@
         "flake-parts": "flake-parts",
         "gen-commit": "gen-commit",
         "herdr-app": "herdr-app",
+        "hex": "hex",
         "home-manager": "home-manager",
         "hypr-contrib": "hypr-contrib",
         "hyprland": "hyprland",
