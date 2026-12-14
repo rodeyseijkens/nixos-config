@@ -107,8 +107,8 @@
 
     hex = {
       url = "github:anomalyco/hex";
-      # Hex built on its own nixpkgs can carry an older glibc than the GPU
-      # driver needs, and then finds no Vulkan adapter.
+      # Only its Home Manager module is used; features/hex.nix packages the
+      # prebuilt release.
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };

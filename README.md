@@ -852,8 +852,9 @@ The feature fills in `modules.hyprland.dictation` and [binds.nix](modules/featur
 Hex Configuration (EXPAND)
 </summary>
 
-`modules/features/hex.nix` imports the Home Manager module from the `hex` flake input (`github:anomalyco/hex`, built from source on our nixpkgs) and:
+`modules/features/hex.nix` imports the Home Manager module from the `hex` flake input (`github:anomalyco/hex`) and:
 
+- installs upstream's prebuilt release (the `.deb`, patched with `autoPatchelfHook`) instead of the flake's package: the flake builds Hex from source and has no binary cache. Updating means bumping `version` and `hash` in `hex.nix`
 - runs `hex service` as the `hex.service` systemd user unit, started with `graphical-session.target`
 - downloads the selected speech model at login when it is missing (`hex-model.service`)
 - binds `Right Alt` press and release to `hex dictation start` and `hex dictation stop`, and `SUPER + period` to `hex dictation toggle`
