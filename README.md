@@ -868,9 +868,9 @@ Hyprland gives Hex's portal shortcuts no key, so the shortcut recorded in Hex's 
 Superwhisper Configuration (EXPAND)
 </summary>
 
-`modules/features/superwhisper.nix` installs [Superwhisper][Superwhisper] from the vendor's signed Linux release (v1.2.0, x86_64) and:
+`modules/features/superwhisper.nix` installs [Superwhisper][Superwhisper] from the vendor's signed Linux release (v1.4.1, x86_64) and:
 
-- packages `superwhisper-linux-x86_64` 1.2.0 with `autoPatchelfHook` and adds it to `home.packages`
+- packages `superwhisper-linux-x86_64` 1.4.1 with `autoPatchelfHook` and adds it to `home.packages`
 - starts a `superwhisper.service` systemd user unit on `graphical-session.target` with `superwhisper daemon` (auto-restart on failure)
 - supplies the runtime dependencies the vendor expects: GTK4, gtk4-layer-shell, at-spi2-core, PipeWire/PulseAudio, wl-clipboard, ffmpeg, libnotify and Vulkan
 
