@@ -162,23 +162,10 @@
     "https://json-schema.org/": true,
     "https://biomejs.dev": true
   },
-  "terminal.integrated.commandsToSkipShell": [
-    "kilo-code.new.agentManagerOpen",
-    "kilo-code.new.agentManager.showTerminal",
-    "kilo-code.new.agentManager.previousTerminal",
-    "kilo-code.new.agentManager.nextTerminal",
-    "kilo-code.new.agentManager.runScript"
-  ],
   "chat.disableAIFeatures": true,
-  "kilo-code.new.browserAutomation.enabled": true,
-  "kilo-code.new.autocomplete.enableAutoTrigger": true,
-  "kilo-code.new.autocomplete.enableSmartInlineTaskKeybinding": true,
-  "kilo-code.new.showTaskTimeline": false,
-  "kilo-code.new.agentWorkStyle": "skipped",
   "conventionalCommits.promptFooter": false,
   "conventionalCommits.promptBody": false,
   "conventionalCommits.gitmoji": false,
-  "kilo-code.new.agentManager.terminalButtonDestination": "vscode",
   "biome.suggestInstallingGlobally": false,
   "security.promptForRemoteFileProtocolHandling": false
 }

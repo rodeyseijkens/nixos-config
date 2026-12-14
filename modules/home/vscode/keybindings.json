@@ -18,10 +18,6 @@
     "when": "terminal.active"
   },
   {
-    "key": "ctrl+shift+j",
-    "command": "kilo-code.new.focusChatInput"
-  },
-  {
     "key": "ctrl+k l",
     "command": "-quokka.createFile",
     "when": "!quokka.isLiveShareClient && !terminalFocus"
