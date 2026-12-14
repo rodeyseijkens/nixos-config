@@ -9,11 +9,11 @@
   }: let
     superwhisper = pkgs.stdenv.mkDerivation {
       pname = "superwhisper";
-      version = "1.2.0";
+      version = "1.4.1";
 
       src = pkgs.fetchurl {
-        url = "https://github.com/superultrainc/superwhisper-linux-releases/releases/download/v1.2.0/superwhisper-linux-x86_64-1.2.0.tar.zst";
-        hash = "sha256-KLxXWO1s9CRouX75QOwqlrEU5rbqA7yywEvGeIV9AvA=";
+        url = "https://github.com/superultrainc/superwhisper-linux-releases/releases/download/v1.4.1/superwhisper-linux-x86_64-1.4.1.tar.zst";
+        hash = "sha256-SqKAOSuX78Ty7/LnyRAoxakBl8h81EmxDLV2gotBy/s=";
       };
       sourceRoot = "source";
 
@@ -113,7 +113,17 @@
     systemd.user.services.superwhisper = {
       Unit = {
         Description = "Superwhisper dictation";
-        After = ["graphical-session.target" "pipewire.service"];
+        # As the vendor's own unit: wait only for audio jobs the session schedules.
+        After = [
+          "graphical-session.target"
+          "pipewire.service"
+          "wireplumber.service"
+          "pipewire-media-session.service"
+          "pipewire-pulse.socket"
+          "pipewire-pulse.service"
+          "pulseaudio.socket"
+          "pulseaudio.service"
+        ];
         PartOf = ["graphical-session.target"];
         Conflicts = ["superwhisper-dev.service"];
       };
