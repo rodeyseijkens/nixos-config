@@ -1,7 +1,7 @@
 {
   # Superwhisper dictation, from the vendor's signed Linux release. It reads
-  # its hold-to-talk key (set in its own settings) itself; SUPER + period runs
-  # `superwhisper record`. A host takes this or hex, not both.
+  # its hold-to-talk key (set in its own settings) itself. A host takes this or
+  # hex, not both.
   flake.homeModules.superwhisper = {
     pkgs,
     lib,
@@ -108,7 +108,6 @@
     };
   in {
     home.packages = [superwhisper];
-    modules.hyprland.dictation.toggle = "superwhisper record";
 
     systemd.user.services.superwhisper = {
       Unit = {
