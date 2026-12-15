@@ -99,11 +99,24 @@
       # Downloads the selected model at login when it is missing, so the
       # first dictation doesn't wait on it.
       installModel = true;
-      # Hex binds the shortcuts recorded in its settings through Hyprland's
-      # xx-hotkey-v1 protocol. Off, it uses the portal, where Hyprland gives
-      # them no key. Keep this the only setting here: a declared one overwrites
-      # Hex's own on every activation.
-      settings."labs.compositor_shortcuts" = true;
+      # Labs features, all off by default. A declared setting overwrites Hex's
+      # own on every activation, so shortcuts and preferences stay in Hex.
+      settings = {
+        # Binds the shortcuts recorded in Hex through Hyprland's xx-hotkey-v1
+        # protocol. Off, Hex uses the portal, where Hyprland gives them no key.
+        "labs.compositor_shortcuts" = true;
+        # Words beside the indicator while dictating. The faster one shortens the
+        # lookahead, for the pasted text too.
+        "labs.live_text" = true;
+        "labs.faster_live_text" = true;
+        # Text cleanup without an AI model.
+        "labs.filler_words" = true;
+        "labs.spoken_formatting" = true;
+        "labs.spoken_symbols" = true;
+        "labs.tech_words" = true;
+        # Tells remote speakers apart in meeting transcripts.
+        "labs.speaker_diarization" = true;
+      };
     };
   };
 }

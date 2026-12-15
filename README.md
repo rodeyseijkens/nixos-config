@@ -853,6 +853,7 @@ Hex Configuration (EXPAND)
 - runs `hex service` as the `hex.service` systemd user unit, started with `graphical-session.target`
 - downloads the selected speech model at login when it is missing (`hex-model.service`)
 - turns on `labs.compositor_shortcuts`, so Hex binds the shortcuts recorded in its own settings through Hyprland's `xx-hotkey-v1` protocol (Hyprland 0.57 and newer). Without it, Hyprland gives Hex's shortcuts no key
+- turns on the Labs features for live text (`live_text`, `faster_live_text`), text cleanup (`filler_words`, `spoken_formatting`, `spoken_symbols`, `tech_words`) and meeting speakers (`speaker_diarization`). To turn one off, set it to `false` in `hex.nix`; a removed line leaves it as it was
 
 Change shortcuts in Hex's Settings, or with `hex settings set dictation_hotkey control+space`. Avoid `Alt` (Hex's default is `Alt + Space`): Hyprland still passes `Alt` to the focused window, so Electron apps open their hidden menu bar and the paste lands there. Escape doesn't cancel on Wayland: run `hex dictation cancel` instead.
 
