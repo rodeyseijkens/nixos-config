@@ -857,9 +857,11 @@ Hex Configuration (EXPAND)
 - installs upstream's prebuilt release (the `.deb`, patched with `autoPatchelfHook`) instead of the flake's package: the flake builds Hex from source and has no binary cache. Updating means bumping `version` and `hash` in `hex.nix`, and `nix flake update hex` so the module matches
 - runs `hex service` as the `hex.service` systemd user unit, started with `graphical-session.target`
 - downloads the selected speech model at login when it is missing (`hex-model.service`)
-- binds `Right Alt` to Hex's `anomaly.hex:dictation` portal shortcut through Hyprland's `global` dispatcher, in Hold mode, and `SUPER + period` to `hex dictation toggle`. The portal hands Hex the press and the release in order, which separate `hex dictation start` and `stop` processes can't promise on a quick tap
+- turns on `labs.compositor_shortcuts`, so Hex binds the shortcuts recorded in its own settings through Hyprland's `xx-hotkey-v1` protocol (Hyprland 0.57 and newer). Without it, Hyprland gives Hex's shortcuts no key
 
-Hyprland gives Hex's portal shortcuts no key, so the shortcut recorded in Hex's Settings does nothing here; the binds above do the work. Escape doesn't cancel on Wayland: run `hex dictation cancel` instead. Other settings can go in `programs.hex.settings`, keyed as `hex settings list` names them.
+Change shortcuts in Hex's Settings, or with `hex settings set dictation_hotkey control+space`. Avoid `Alt` (Hex's default is `Alt + Space`): Hyprland still passes `Alt` to the focused window, so Electron apps open their hidden menu bar and the paste lands there. Escape doesn't cancel on Wayland: run `hex dictation cancel` instead.
+
+`programs.hex.settings` can declare any key `hex settings list` names, but each one overwrites Hex's own value on every activation, so leave out what you want to change in Hex.
 
 </details>
 

@@ -2,9 +2,8 @@
   # Hex local voice dictation (github:anomalyco/hex), run by its flake's Home
   # Manager module as a user service. The flake builds Hex from source and
   # has no binary cache, so the package here is upstream's prebuilt release
-  # instead, patched for NixOS. Hyprland grants Hex's portal shortcuts no key,
-  # so the binds come from binds.nix: hold Right Alt to talk, SUPER + period
-  # to toggle. A host takes this or superwhisper, not both.
+  # instead, patched for NixOS. Hex's own settings pick its shortcuts; Nix
+  # binds none. A host takes this or superwhisper, not both.
   flake.homeModules.hex = {
     lib,
     pkgs,
@@ -100,16 +99,11 @@
       # Downloads the selected model at login when it is missing, so the
       # first dictation doesn't wait on it.
       installModel = true;
-      # Record while the shortcut is held (a double tap locks it on).
-      settings.shortcut_mode = "hold";
-    };
-
-    # Right Alt goes through Hex's portal shortcut, not `hex dictation start`
-    # and `stop`: Hyprland runs each exec as its own process, so on a quick tap
-    # the stop could reach Hex first and leave it recording.
-    modules.hyprland.dictation = {
-      toggle = "hex dictation toggle";
-      holdShortcut = "anomaly.hex:dictation";
+      # Hex binds the shortcuts recorded in its settings through Hyprland's
+      # xx-hotkey-v1 protocol. Off, it uses the portal, where Hyprland gives
+      # them no key. Keep this the only setting here: a declared one overwrites
+      # Hex's own on every activation.
+      settings."labs.compositor_shortcuts" = true;
     };
   };
 }
