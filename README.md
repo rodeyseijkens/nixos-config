@@ -840,12 +840,7 @@ For full details, see `secrets/README.md`.
 
 ## 🎙️ Dictation (speech-to-text)
 
-Each host picks one dictation app by listing its feature in `homeModules` in `modules/hosts/<host>/default.nix`: `self.homeModules.hex` or `self.homeModules.superwhisper`. `desktop` and `desktop-office` use [Hex][Hex]; `desktop-work` keeps [Superwhisper][Superwhisper] for now. Both use the same keys:
-
-- hold `Right Alt` to talk, and let go to paste
-- `SUPER + period` starts or stops a dictation
-
-The feature fills in `modules.hyprland.dictation` and [binds.nix](modules/features/hyprland/_home/binds.nix) binds the keys. A host with neither feature gets no dictation binds.
+Each host picks one dictation app by listing its feature in `homeModules` in `modules/hosts/<host>/default.nix`: `self.homeModules.hex` or `self.homeModules.superwhisper`. `desktop` and `desktop-office` use [Hex][Hex]; `desktop-work` keeps [Superwhisper][Superwhisper] for now. Each app's own settings pick its shortcuts; the Hyprland config binds no dictation keys.
 
 <details>
 <summary>
@@ -876,7 +871,7 @@ Superwhisper Configuration (EXPAND)
 - starts a `superwhisper.service` systemd user unit on `graphical-session.target` with `superwhisper daemon` (auto-restart on failure)
 - supplies the runtime dependencies the vendor expects: GTK4, gtk4-layer-shell, at-spi2-core, PipeWire/PulseAudio, wl-clipboard, ffmpeg, libnotify and Vulkan
 
-Superwhisper needs Wayland (Hyprland, KDE Plasma or GNOME) and systemd. It reads its hold-to-talk key (`Right Alt`, set in its own settings) itself; `SUPER + period` is bound to `superwhisper record` as a manual toggle.
+Superwhisper needs Wayland (Hyprland, KDE Plasma or GNOME) and systemd. It reads its hold-to-talk key (`Right Alt`, set in its own settings) itself; `superwhisper record` toggles a recording by hand.
 
 </details>
 

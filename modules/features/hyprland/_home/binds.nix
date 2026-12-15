@@ -6,7 +6,6 @@
   inherit
     (import ./_hyprland-util.nix {inherit lib;})
     bind
-    bindWith
     bindLocked
     bindLockedRepeat
     bindRelease
@@ -36,7 +35,6 @@
   filebrowser = "nautilus";
 
   chatAndGames = config.modules.hyprland.chatAndGames;
-  dictation = config.modules.hyprland.dictation;
 
   inherit (lib.generators) mkLuaInline;
 in {
@@ -47,26 +45,6 @@ in {
       Commands SUPER SHIFT+D launches together. Features that install a chat or
       game app add it here; with none, the bind is left out.
     '';
-  };
-
-  # Filled by the dictation feature a host imports (hex or superwhisper); a
-  # bind whose command is null is left out.
-  options.modules.hyprland.dictation = {
-    toggle = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "Command SUPER + period runs to start or stop a dictation.";
-    };
-    holdShortcut = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      example = "anomaly.hex:dictation";
-      description = ''
-        Global shortcut (`<app id>:<name>`) that Right Alt drives. Hyprland's
-        global dispatcher hands the app the press and the release in order,
-        so the app records while the key is held.
-      '';
-    };
   };
 
   config.wayland.windowManager.hyprland.settings = {
@@ -206,10 +184,6 @@ in {
       ++ lib.optionals (config.modules.defaultBrowser == "google-chrome") [
         (bind "SUPER SHIFT, B" (exec "zen-beta"))
       ]
-      ++ lib.optional (dictation.toggle != null) (bind "SUPER, period" (exec dictation.toggle))
-      # Right Alt is a modifier: ignore_mods matches the key whatever the
-      # modifier state reads as it goes down.
-      ++ lib.optional (dictation.holdShortcut != null) (bindWith {ignore_mods = true;} ", Alt_R" (mkLuaInline "hl.dsp.global(${lib.generators.toLua {} dictation.holdShortcut})"))
       ++ lib.optionals (chatAndGames != []) [
         # toLua escapes the joined commands, which features add as free text.
         (bind "SUPER SHIFT, D" (mkLuaInline "hl.dsp.exec_cmd(${lib.generators.toLua {} (lib.concatStringsSep " & " chatAndGames)})"))
