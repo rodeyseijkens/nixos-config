@@ -17,6 +17,26 @@ let
   t3codeGruvbox = pkgs.callPackage ./_package.nix {
     inherit (versions.stable) version hash url;
   };
+
+  # T3 Code's "Open in" menu is a hardcoded list that shows an editor when its
+  # command is on PATH. This borrows the unused Trae entry to open Codey in
+  # Ghostty. T3 Code calls it as one of:
+  #   trae --new-window <dir> | trae --goto <file:line[:col]> | trae <path>
+  # Codey reviews a whole repo, so files open the repo that contains them.
+  codeyEditor = pkgs.writeShellScriptBin "trae" ''
+    case "''${1:-}" in --new-window | --goto) shift ;; esac
+    target=''${1:-$PWD}
+
+    if [ ! -e "$target" ] && [[ $target =~ ^(.+):[0-9]+$ ]]; then
+      target=''${BASH_REMATCH[1]}
+      if [ ! -e "$target" ] && [[ $target =~ ^(.+):[0-9]+$ ]]; then
+        target=''${BASH_REMATCH[1]}
+      fi
+    fi
+    [ -d "$target" ] || target=$(dirname -- "$target")
+
+    exec ghostty --working-directory="$target" -e codey
+  '';
 in {
   options.modules.t3code = {
     gruvboxSyntax = mkOption {
@@ -33,6 +53,7 @@ in {
         then t3codeGruvbox
         else inputs.t3code.packages.${system}.t3code
       )
+      codeyEditor
     ];
 
     # Kilo only enables its `question` tool for app/cli/desktop/vscode and has
