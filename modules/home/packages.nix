@@ -49,7 +49,6 @@
     mission-center # system monitor
 
     # Node.js
-    volta
     mise
 
     ## Python
