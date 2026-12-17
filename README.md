@@ -840,7 +840,7 @@ For full details, see `secrets/README.md`.
 
 ## 🎙️ Dictation (speech-to-text)
 
-Each host picks one dictation app by listing its feature in `homeModules` in `modules/hosts/<host>/default.nix`: `self.homeModules.hex` or `self.homeModules.superwhisper`. `desktop` and `desktop-office` use [Hex][Hex]; `desktop-work` keeps [Superwhisper][Superwhisper] for now. Each app's own settings pick its shortcuts; the Hyprland config binds no dictation keys.
+Each host picks one dictation app by listing its feature in `homeModules` in `modules/hosts/<host>/default.nix`: `self.homeModules.hex` or `self.homeModules.superwhisper`. All three hosts use [Hex][Hex]; [Superwhisper][Superwhisper] stays available as the alternative. Each app's own settings pick its shortcuts; the Hyprland config binds no dictation keys.
 
 <details>
 <summary>
