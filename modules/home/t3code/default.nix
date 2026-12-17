@@ -33,7 +33,7 @@ let
         target=''${BASH_REMATCH[1]}
       fi
     fi
-    [ -d "$target" ] || target=$(dirname -- "$target")
+    while [ ! -d "$target" ]; do target=$(dirname -- "$target"); done
 
     exec ghostty --working-directory="$target" -e codey
   '';
