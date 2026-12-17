@@ -19,11 +19,6 @@
   },
   {
     "key": "ctrl+k l",
-    "command": "-quokka.createFile",
-    "when": "!quokka.isLiveShareClient && !terminalFocus"
-  },
-  {
-    "key": "ctrl+k l",
     "command": "workbench.action.editor.changeLanguageMode",
     "when": "!notebookEditorFocused"
   },

@@ -15,11 +15,10 @@
   "explorer.confirmDragAndDrop": false,
   "explorer.openEditors.visible": 0,
   "explorer.fileNesting.enabled": true,
-  "extensions.autoUpdate": "off",
+  "extensions.autoUpdate": true,
   "files.autoSave": "onWindowChange",
   "terminal.integrated.fontFamily": "'Maple Mono', 'SymbolsNerdFont'",
   "terminal.integrated.tabs.enabled": false,
-  "vsicons.dontShowNewVersionMessage": true,
   "window.customTitleBarVisibility": "auto",
   "window.menuBarVisibility": "toggle",
   "window.dialogStyle": "custom",
@@ -44,8 +43,6 @@
   "material-icon-theme.folders.theme": "classic",
   "gitlens.rebaseEditor.ordering": "asc",
   "git.branchProtectionPrompt": "alwaysCommit",
-  "github.copilot.nextEditSuggestions.enabled": true,
-  "vim.disableExtension": true,
   "[nix]": {
     "editor.defaultFormatter": "kamadorueda.alejandra"
   },
