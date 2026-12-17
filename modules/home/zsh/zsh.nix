@@ -1,8 +1,4 @@
-{
-  config,
-  pkgs,
-  ...
-}: {
+{pkgs, ...}: {
   programs.zsh = {
     enable = true;
     # enableCompletion = true;
@@ -176,10 +172,6 @@
 
       export LC_ALL=en_US.UTF-8
 
-      # Add Volta to the path
-      export VOLTA_HOME="$HOME/.volta"
-      export PATH="$VOLTA_HOME/bin:$PATH"
-
       # Load ni config
       export NI_DEFAULT_AGENT="pnpm" # default "prompt"
       export NI_GLOBAL_AGENT="pnpm"
@@ -205,14 +197,12 @@
   };
 
   home.sessionVariables = {
-    VOLTA_HOME = "${config.home.homeDirectory}/.volta";
     MISE_NPM_PACKAGE_MANAGER = "pnpm";
     # mise forces all_compile=true on NixOS/Alpine by default, which builds
     # Node/Python/etc. from source on every install. Force prebuilt binaries
     # so installs stay fast and don't need a C toolchain.
     MISE_ALL_COMPILE = "0";
   };
-  home.sessionPath = ["${config.home.homeDirectory}/.volta/bin"];
 
   programs.zoxide = {
     enable = true;

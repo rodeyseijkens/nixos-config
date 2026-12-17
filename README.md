@@ -745,8 +745,6 @@ This script will:
 3. Install `@antfu/ni@latest` (npm)
 4. Install `@biomejs/biome` (npm)
 
-**Fallback:** Legacy projects that still pin via Volta can keep using it; `volta` remains on `PATH` alongside Mise. The two coexist; Volta shims take precedence for overlapping tool names.
-
 ## 🤖 Herdr Plugins
 
 Plugins are installed by the herdr CLI and live under `~/.config/herdr/plugins/`
