@@ -9,7 +9,7 @@
     pkgs,
     ...
   }: let
-    version = "3.8.1";
+    version = "3.9.0";
 
     # The runtime environment upstream's nix/package.nix wraps its build in:
     # libraries Hex opens at runtime, the ALSA plugins that route it through
@@ -43,7 +43,7 @@
 
       src = pkgs.fetchurl {
         url = "https://github.com/anomalyco/hex/releases/download/v${version}/hex-${version}-linux-x64.deb";
-        hash = "sha256-4z8KG2VgJSpSYLt/NFaDdwN4NsKhNnm+YmlmzkzK42Y=";
+        hash = "sha256-IkU8SNN1Uj5WwVEbjeN8MahiPAf5pWh1zGAFsl2VVi8=";
       };
 
       nativeBuildInputs = with pkgs; [
