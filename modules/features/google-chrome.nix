@@ -1,6 +1,16 @@
 {
   # Google Chrome on Wayland with Vulkan WebGPU, launched on
   # modules.google-chrome.initialSpawnWorkspace the first time.
+
+  # --disable-gpu-sandbox below is deliberate, so silence the "unsupported
+  # command-line flag" infobar it triggers. Chrome reads policies only from
+  # /etc, hence the NixOS half.
+  flake.nixosModules.google-chrome = {
+    environment.etc."opt/chrome/policies/managed/command-line-flags.json".text = builtins.toJSON {
+      CommandLineFlagSecurityWarningsEnabled = false;
+    };
+  };
+
   flake.homeModules.google-chrome = {
     pkgs,
     lib,

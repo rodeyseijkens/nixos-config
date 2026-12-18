@@ -3,6 +3,8 @@
   # databases, Chrome as the default browser on workspace 10, DevPod and a
   # VNC viewer. Importing the NixOS module brings the Home Manager half along.
   flake.nixosModules.workstation = {
+    imports = [self.nixosModules.google-chrome];
+
     services.tailscale.enable = true;
 
     flatpaks = [
