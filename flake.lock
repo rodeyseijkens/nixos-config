@@ -91,6 +91,26 @@
         "type": "github"
       }
     },
+    "ardia": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798065101,
+        "narHash": "sha256-GX/JyA6jqSnnFYbiAh7M3n7CHMEfzgwthZW8BSqx77M=",
+        "owner": "ardia-browser",
+        "repo": "ardia",
+        "rev": "ffceb7705555a64f469048496e1da2f6b04f041c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ardia-browser",
+        "repo": "ardia",
+        "type": "github"
+      }
+    },
     "base16": {
       "inputs": {
         "fromYaml": "fromYaml"
@@ -1846,6 +1866,7 @@
     "root": {
       "inputs": {
         "alejandra": "alejandra",
+        "ardia": "ardia",
         "caldir": "caldir",
         "elephant": "elephant",
         "flake-parts": "flake-parts",

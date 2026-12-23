@@ -76,6 +76,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Ardia's own flake, which packages the official Linux tarball.
+    ardia = {
+      url = "github:ardia-browser/ardia";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     gen-commit = {
       url = "github:rodeyseijkens/gen-commit";
       inputs.nixpkgs.follows = "nixpkgs";
