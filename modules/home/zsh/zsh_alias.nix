@@ -32,6 +32,7 @@
       cdnix = "cd ~/nixos-config && code ~/nixos-config && clear";
       ns = "nom-shell --run zsh";
       nix-switch = "nh os switch";
+      nix-boot = "nh os boot";
       nix-clean = "nh clean all --keep 5";
       nix-search = "nh search";
       nix-test = "nh os test";
