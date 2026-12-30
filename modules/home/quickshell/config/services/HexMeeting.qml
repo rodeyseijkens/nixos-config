@@ -20,10 +20,13 @@ Singleton {
   property string outcome: ""
   // The louder of the microphone and the computer's audio, 0 to 1.
   property real level: 0
-  property bool microphoneSilent: false
+  readonly property bool microphoneSilent: phase === "recording" && _microphone !== null && _microphone.silent
   property int seconds: 0
   readonly property string elapsed: Model.elapsed(seconds)
   readonly property bool live: phase === "recording" || phase === "stopping"
+
+  // Model.microphone()'s state for the recording.
+  property var _microphone: null
 
   // Port and token, new each time Hex starts.
   property var _api: null
@@ -70,13 +73,12 @@ Singleton {
   function _apply(meeting: var): void {
     if (!meeting) {
       root.level = 0;
-      root.microphoneSilent = false;
       if (root.live)
         root.phase = "transcribing";
       return;
     }
     root.level = meeting.level;
-    root.microphoneSilent = meeting.microphoneSilent;
+    root._microphone = Model.microphone(root._microphone, meeting, Date.now());
     root.seconds = meeting.seconds;
     root.phase = meeting.stopping ? "stopping" : "recording";
     if (root.meetingId !== meeting.id) {

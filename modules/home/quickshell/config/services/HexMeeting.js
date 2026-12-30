@@ -5,30 +5,35 @@
 // An answer of Hex's /meetings/active/levels → the meeting being recorded, or
 // null when there is none. A meeting id starts with its start time in ms.
 // level maps the louder track's -50 to -15 dBFS onto 0 to 1.
-// microphoneSilent: nothing but exact zeros, or no audio at all, for 15 s. Even
-// a quiet room gives a working microphone some noise. The answer's own
-// microphone.warning is no use here: Hex only ever sets it on macOS.
 function active(status, body, nowMs) {
   if (status !== 200)
     return null;
   try {
     var answer = JSON.parse(body);
-    var mic = answer.microphone;
-    var rms = Math.max(mic.rms, answer.system.rms);
-    var elapsedMs = nowMs - parseInt(answer.id, 10);
-    // An age is null until the recording's first audio.
-    var longAgo = ageMs => (ageMs === null ? elapsedMs : ageMs) >= 15000;
+    var rms = Math.max(answer.microphone.rms, answer.system.rms);
     return {
       id: String(answer.id),
       stopping: answer.stopping === true,
-      microphoneSilent: mic.rms === 0 && !mic.muted && !answer.stopping
-        && longAgo(mic.soundAgeMs) && (!mic.stale || longAgo(mic.levelAgeMs)),
+      microphone: answer.microphone,
       level: rms > 0 ? Math.max(0, Math.min(1, (20 * Math.log10(rms) + 50) / 35)) : 0,
-      seconds: Math.max(0, Math.floor(elapsedMs / 1000)) || 0
+      seconds: Math.max(0, Math.floor((nowMs - parseInt(answer.id, 10)) / 1000)) || 0
     };
   } catch (error) {
     return null;
   }
+}
+
+// The microphone's state after one more answer of active(), from its state
+// before (null at first). Silent means 15 s in which it delivered nothing, or
+// only ever exact zeros: a working microphone always has some noise. Zeros
+// after that noise are a mute or a noise gate, so they don't count. Hex sets
+// its own microphone.warning only on macOS.
+function microphone(before, meeting, nowMs) {
+  var known = before !== null && before.id === meeting.id;
+  var heard = meeting.microphone.rms > 0 || (known && before.heard);
+  var works = heard && !meeting.microphone.stale;
+  var workedAt = works || !known ? nowMs : before.workedAt;
+  return { id: meeting.id, heard: heard, workedAt: workedAt, silent: nowMs - workedAt >= 15000 };
 }
 
 // `hex meetings list --json` → the entry of meeting `id`; null when the list
