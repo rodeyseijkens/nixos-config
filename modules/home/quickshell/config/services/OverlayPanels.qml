@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 
 // OverlayPanels: which overlay panel is open and on which monitor. Bar
 // widgets call toggle()/open(); PanelHost renders the active panel through a
@@ -11,10 +12,13 @@ Singleton {
   property string _active: ""
   property string _screenName: ""
   property real _anchorX: -1
+  property bool _peeking: false
 
   readonly property string active: _active
   readonly property string screenName: _screenName
   readonly property real anchorX: _anchorX
+  // The open panel came up by itself (see peek()).
+  readonly property bool peeking: _peeking
 
   // Bar widgets each panel hangs from, by panel name (see PanelAnchor.qml).
   // A panel opened without an anchor (keybind, IPC) uses the one on its screen.
@@ -84,27 +88,39 @@ Singleton {
   // registered bar widget on that screen; with none, -1 centres the popup
   // with the placement's own margins.
   function open(name: string, screenName: var, anchorX: real): void {
+    // A peeking panel's window is up without the keyboard and can't get it later.
+    if (root._peeking)
+      root.close();
     root._screenName = root._resolveScreen(screenName);
     root._anchorX = root._anchorXFor(name, root._screenName, anchorX);
     root._active = name;
   }
 
+  // Shows a panel nobody asked for, on the monitor in use. PanelHost leaves the
+  // keyboard with the window that has it and closes the panel after a while. A
+  // panel that is already open stays.
+  function peek(name: string): void {
+    if (root._active !== "")
+      return;
+    var monitor = Hyprland.focusedMonitor;
+    root._screenName = root._resolveScreen(monitor ? monitor.name : "");
+    root._anchorX = root._anchorXFor(name, root._screenName);
+    root._peeking = true;
+    root._active = name;
+  }
+
   function toggle(name: string, screenName: var, anchorX: real): void {
     var s = root._resolveScreen(screenName);
-    if (root._active === name && root._screenName === s) {
-      root._active = "";
-      root._screenName = "";
-      root._anchorX = -1;
-    } else {
-      root._screenName = s;
-      root._anchorX = root._anchorXFor(name, s, anchorX);
-      root._active = name;
-    }
+    if (root._active === name && root._screenName === s)
+      root.close();
+    else
+      root.open(name, s, anchorX);
   }
 
   function close(): void {
     root._active = "";
     root._screenName = "";
     root._anchorX = -1;
+    root._peeking = false;
   }
 }

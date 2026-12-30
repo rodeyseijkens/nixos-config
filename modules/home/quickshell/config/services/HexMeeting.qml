@@ -28,6 +28,9 @@ Singleton {
   // Model.microphone()'s state for the recording.
   property var _microphone: null
 
+  // The meeting became ready and its panel has not been open since.
+  property bool _unseen: false
+
   // Port and token, new each time Hex starts.
   property var _api: null
   property var _request: null
@@ -103,7 +106,10 @@ Singleton {
     } else {
       root.seconds = Math.floor(meeting.duration_ms / 1000);
       root.outcome = meeting.status;
-      root.phase = "ready";
+      if (root.phase !== "ready") {
+        root.phase = "ready";
+        root._unseen = OverlayPanels.active !== "meeting";
+      }
     }
   }
 
@@ -151,8 +157,9 @@ Singleton {
   }
 
   Timer {
-    interval: root.live ? 50 : 1000
-    running: Preferences.barVisible
+    // Goes on while the bar is hidden: the panel still opens for a ready meeting.
+    interval: root.live && Preferences.barVisible ? 50 : 1000
+    running: true
     repeat: true
     triggeredOnStart: true
     onTriggered: root._poll()
@@ -166,6 +173,23 @@ Singleton {
     running: root.phase === "transcribing" || root.phase === "ready"
     repeat: true
     onTriggered: root.refresh()
+  }
+
+  // Opens the panel for a ready meeting, once no other panel is open. It hangs
+  // from the bar's widget, which first has to shrink from "Transcribing…" to
+  // the finished meeting, hence the delay.
+  Timer {
+    interval: 100
+    running: root._unseen && root.phase === "ready" && OverlayPanels.active === ""
+    onTriggered: OverlayPanels.peek("meeting")
+  }
+
+  Connections {
+    target: OverlayPanels
+    function onActiveChanged(): void {
+      if (OverlayPanels.active === "meeting")
+        root._unseen = false;
+    }
   }
 
   Process {

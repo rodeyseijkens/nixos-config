@@ -14,6 +14,7 @@ Scope {
 
   readonly property var barApi: BarApi {}
   property double openedAt: 0
+  property bool hovered: false
 
   readonly property var panels: ({
     elsewhen: {file: "../plugins/panels/elsewhen/PanelContent.qml", width: 430},
@@ -94,6 +95,13 @@ Scope {
     }
   }
 
+  // A panel that came up by itself goes again, unless the pointer is on it.
+  Timer {
+    interval: 15000
+    running: OverlayPanels.peeking && !root.hovered
+    onTriggered: OverlayPanels.close()
+  }
+
   ScreenPopup {
     placement: PopupPlacement {
       bottom: true
@@ -104,8 +112,8 @@ Scope {
     }
     anchorX: OverlayPanels.anchorX
     showWhen: name => OverlayPanels.active !== "" && OverlayPanels.screenName === name
-    focusable: true
-    focusGrab: true
+    focusable: !OverlayPanels.peeking
+    focusGrab: !OverlayPanels.peeking
     onDismissRequested: {
       if (Date.now() - root.openedAt > 250)
         OverlayPanels.close();
@@ -116,6 +124,8 @@ Scope {
         id: loader
         anchors.fill: parent
         source: root.panelFile
+
+        HoverHandler { onHoveredChanged: root.hovered = hovered }
 
         function prepareItem() {
           if (!item) return
