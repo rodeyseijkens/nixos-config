@@ -30,11 +30,10 @@
       cp -f "${devColors}" "''${STAGE}/Colors.qml"
       # Seam enforcement: local popups use ScreenPopup.qml; only the bar and
       # upstream Ui overlay primitives are separately allowlisted.
-      SEAM_VIOLATIONS=$(
+      SEAM_VIOLATIONS=$({
         grep -rlE 'ExclusionMode\.Ignore' "''${STAGE}" --include='*.qml' | grep -vE 'ScreenPopup\.qml|Ui/(OverlayWindow|SpeedTestOverlay)\.qml|plugins/bar/widgets/resonance/MediaWidget\.qml' || true
         grep -rl 'PanelWindow' "''${STAGE}" --include='*.qml' | grep -vE 'ScreenPopup\.qml|plugins/bar/Bar\.qml|Ui/(OverlayWindow|SpeedTestOverlay)\.qml|plugins/bar/widgets/resonance/MediaWidget\.qml' || true
-        sort -u
-      )
+      } | sort -u)
       if [ -n "''${SEAM_VIOLATIONS}" ]; then
         echo "qml-lint: FAIL — popup surface seam violated (PanelWindow/ExclusionMode outside ScreenPopup.qml, the bar, and upstream Ui overlay primitives):"
         echo "''${SEAM_VIOLATIONS}"
