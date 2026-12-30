@@ -14,6 +14,7 @@ function active(status, body, nowMs) {
     return {
       id: String(answer.id),
       stopping: answer.stopping === true,
+      silent: answer.microphone.warning === "digital_silence",
       level: rms > 0 ? Math.max(0, Math.min(1, (20 * Math.log10(rms) + 50) / 35)) : 0,
       seconds: Math.max(0, Math.floor((nowMs - parseInt(answer.id, 10)) / 1000)) || 0
     };

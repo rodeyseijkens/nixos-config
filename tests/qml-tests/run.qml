@@ -56,7 +56,7 @@ QtObject {
 
     // HexMeeting — Hex's /meetings/active/levels answer and meetings list
     function levels(mic, system) {
-      return JSON.stringify({ id: "1700000000000-42", stopping: false, microphone: { rms: mic }, system: { rms: system } });
+      return JSON.stringify({ id: "1700000000000-42", stopping: false, microphone: { rms: mic, warning: null }, system: { rms: system } });
     }
     var meeting = HexMeeting.active(200, levels(0, 0.1), 1700000017900);
     expect("meeting id", meeting.id, "1700000000000-42");
@@ -64,6 +64,8 @@ QtObject {
     expect("meeting level is the louder track", meeting.level.toFixed(3), "0.857");
     expect("meeting level in silence", HexMeeting.active(200, levels(0, 0), 1700000000000).level, 0);
     expect("meeting level is capped", HexMeeting.active(200, levels(1, 0), 1700000000000).level, 1);
+    expect("working microphone", meeting.silent, false);
+    expect("silent microphone", HexMeeting.active(200, '{"id":"1700000000000-42","stopping":false,"microphone":{"rms":0,"warning":"digital_silence"},"system":{"rms":0.1}}', 0).silent, true);
     expect("no meeting recording", HexMeeting.active(404, '{"code":"not-recording"}', 0), null);
     expect("broken levels answer", HexMeeting.active(200, "{", 0), null);
     expect("listed meeting", HexMeeting.listed('{"meetings":[{"id":"a"},{"id":"b","title":"B"}]}', "b").title, "B");

@@ -90,6 +90,12 @@ Item {
     }
 
     Label {
+      visible: HexMeeting.silent
+      text: "\uf131  Microphone is silent"
+      color: Colors.base08
+    }
+
+    Label {
       text: HexMeeting.phase === "stopping" ? "Stopping…"
         : HexMeeting.phase === "transcribing" ? "Transcribing…"
         : HexMeeting.elapsed

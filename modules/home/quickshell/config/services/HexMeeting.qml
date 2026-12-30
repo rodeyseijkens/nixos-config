@@ -20,6 +20,8 @@ Singleton {
   property string outcome: ""
   // The louder of the microphone and the computer's audio, 0 to 1.
   property real level: 0
+  // Hex gave up reopening a microphone that delivers no sound at all.
+  property bool silent: false
   property int seconds: 0
   readonly property string elapsed: Model.elapsed(seconds)
   readonly property bool live: phase === "recording" || phase === "stopping"
@@ -67,6 +69,7 @@ Singleton {
   }
 
   function _apply(meeting: var): void {
+    root.silent = meeting !== null && meeting.silent && !meeting.stopping;
     if (!meeting) {
       root.level = 0;
       if (root.live)

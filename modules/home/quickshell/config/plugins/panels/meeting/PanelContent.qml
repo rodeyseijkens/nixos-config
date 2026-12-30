@@ -84,6 +84,18 @@ Item {
       font.letterSpacing: 1.2
     }
 
+    Text {
+      width: parent.width
+      bottomPadding: Style.space(6)
+      visible: HexMeeting.silent
+      textFormat: Text.PlainText
+      text: "Hex gets no sound from your microphone, so your side may be missing."
+      color: Colors.base08
+      font.family: Style.font.family
+      font.pixelSize: Style.font.body
+      wrapMode: Text.WordWrap
+    }
+
     Action {
       visible: HexMeeting.live
       enabled: root.recording
