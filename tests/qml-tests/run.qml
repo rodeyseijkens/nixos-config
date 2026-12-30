@@ -1,5 +1,5 @@
 // Unit tests for the shell modules that run without Quickshell (services/Lib.qml,
-// services/WindowFocus.js, notifications/RowLifecycle.js, Ui/PanelCursor.qml,
+// services/WindowFocus.js, services/HexMeeting.js, notifications/RowLifecycle.js, Ui/PanelCursor.qml,
 // the elsewhen model),
 // headless via the qtdeclarative `qml` runner: `nix develop -c qml-test`.
 // The tests cross the same interface callers do; expected values are
@@ -7,6 +7,7 @@
 import QtQml
 import "lib"
 import "../../modules/home/quickshell/config/services/WindowFocus.js" as WindowFocus
+import "../../modules/home/quickshell/config/services/HexMeeting.js" as HexMeeting
 import "../../modules/home/quickshell/config/plugins/notifications/RowLifecycle.js" as RowLifecycle
 import "../../modules/home/quickshell/config/plugins/panels/elsewhen/Model.js" as ElsewhenModel
 
@@ -52,6 +53,24 @@ QtObject {
     expect("relTime 24h", Lib.relTime(new Date(now.getTime() - 86400 * 1000), now), "1d");
     expect("relTime no receipt", Lib.relTime(null, now), "");
     expect("relTime no now", Lib.relTime(now, null), "");
+
+    // HexMeeting — Hex's /meetings/active/levels answer and meetings list
+    function levels(mic, system) {
+      return JSON.stringify({ id: "1700000000000-42", stopping: false, microphone: { rms: mic }, system: { rms: system } });
+    }
+    var meeting = HexMeeting.active(200, levels(0, 0.1), 1700000017900);
+    expect("meeting id", meeting.id, "1700000000000-42");
+    expect("meeting time counts from its id", meeting.seconds, 17);
+    expect("meeting level is the louder track", meeting.level.toFixed(3), "0.857");
+    expect("meeting level in silence", HexMeeting.active(200, levels(0, 0), 1700000000000).level, 0);
+    expect("meeting level is capped", HexMeeting.active(200, levels(1, 0), 1700000000000).level, 1);
+    expect("no meeting recording", HexMeeting.active(404, '{"code":"not-recording"}', 0), null);
+    expect("broken levels answer", HexMeeting.active(200, "{", 0), null);
+    expect("listed meeting", HexMeeting.listed('{"meetings":[{"id":"a"},{"id":"b","title":"B"}]}', "b").title, "B");
+    expect("dropped meeting", HexMeeting.listed('{"meetings":[]}', "b"), null);
+    expect("broken list keeps waiting", HexMeeting.listed("", "b"), undefined);
+    expect("elapsed under an hour", HexMeeting.elapsed(3599), "59:59");
+    expect("elapsed past an hour", HexMeeting.elapsed(3723), "1:02:03");
 
     // calendarCells — October 2026 starts on a Thursday: Mon-first lead is 3
     var oct = Lib.calendarCells(2026, 9);

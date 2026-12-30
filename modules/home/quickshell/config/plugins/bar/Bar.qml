@@ -75,6 +75,9 @@ Scope {
           anchors.rightMargin: 5
           spacing: 0
 
+          MeetingRecorder {
+            Layout.rightMargin: 14
+          }
           Media {
             Layout.rightMargin: 10
           }

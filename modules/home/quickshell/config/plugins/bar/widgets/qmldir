@@ -2,6 +2,7 @@ Clock 1.0 Clock.qml
 Date 1.0 Date.qml
 LauncherButton 1.0 LauncherButton.qml
 Media 1.0 Media.qml
+MeetingRecorder 1.0 MeetingRecorder.qml
 NotifIcon 1.0 NotifIcon.qml
 PanelButton 1.0 PanelButton.qml
 Stats 1.0 Stats.qml
