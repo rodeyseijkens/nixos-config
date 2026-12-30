@@ -5,18 +5,26 @@
 // An answer of Hex's /meetings/active/levels → the meeting being recorded, or
 // null when there is none. A meeting id starts with its start time in ms.
 // level maps the louder track's -50 to -15 dBFS onto 0 to 1.
+// microphoneSilent: nothing but exact zeros, or no audio at all, for 15 s. Even
+// a quiet room gives a working microphone some noise. The answer's own
+// microphone.warning is no use here: Hex only ever sets it on macOS.
 function active(status, body, nowMs) {
   if (status !== 200)
     return null;
   try {
     var answer = JSON.parse(body);
-    var rms = Math.max(answer.microphone.rms, answer.system.rms);
+    var mic = answer.microphone;
+    var rms = Math.max(mic.rms, answer.system.rms);
+    var elapsedMs = nowMs - parseInt(answer.id, 10);
+    // An age is null until the recording's first audio.
+    var longAgo = ageMs => (ageMs === null ? elapsedMs : ageMs) >= 15000;
     return {
       id: String(answer.id),
       stopping: answer.stopping === true,
-      silent: answer.microphone.warning === "digital_silence",
+      microphoneSilent: mic.rms === 0 && !mic.muted && !answer.stopping
+        && longAgo(mic.soundAgeMs) && (!mic.stale || longAgo(mic.levelAgeMs)),
       level: rms > 0 ? Math.max(0, Math.min(1, (20 * Math.log10(rms) + 50) / 35)) : 0,
-      seconds: Math.max(0, Math.floor((nowMs - parseInt(answer.id, 10)) / 1000)) || 0
+      seconds: Math.max(0, Math.floor(elapsedMs / 1000)) || 0
     };
   } catch (error) {
     return null;

@@ -4,9 +4,9 @@ import "../../../"
 import "../../../services"
 
 // MeetingRecorder: the bar's stand-in for Hex's floating recording pill, which
-// features/hex.nix hides. Shows a recording as a waveform and its time, then
-// the finished meeting until it is dismissed. Clicking it opens the meeting
-// panel, which holds the actions.
+// features/hex.nix hides. Shows a recording as a waveform and its time, with a
+// warning when the microphone is silent, then the finished meeting until it is
+// dismissed. Clicking it opens the meeting panel, which holds the actions.
 Item {
   id: root
   PanelAnchor { panel: "meeting"; target: root }
@@ -90,7 +90,7 @@ Item {
     }
 
     Label {
-      visible: HexMeeting.silent
+      visible: HexMeeting.microphoneSilent
       text: "\uf131  Microphone is silent"
       color: Colors.base08
     }

@@ -87,7 +87,7 @@ Item {
     Text {
       width: parent.width
       bottomPadding: Style.space(6)
-      visible: HexMeeting.silent
+      visible: HexMeeting.microphoneSilent
       textFormat: Text.PlainText
       text: "Hex gets no sound from your microphone, so your side may be missing."
       color: Colors.base08

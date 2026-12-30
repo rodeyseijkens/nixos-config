@@ -56,7 +56,12 @@ QtObject {
 
     // HexMeeting — Hex's /meetings/active/levels answer and meetings list
     function levels(mic, system) {
-      return JSON.stringify({ id: "1700000000000-42", stopping: false, microphone: { rms: mic, warning: null }, system: { rms: system } });
+      return JSON.stringify({ id: "1700000000000-42", stopping: false, microphone: { rms: mic }, system: { rms: system } });
+    }
+    function micSilent(seconds, mic, stopping) {
+      var answer = { id: "1700000000000-42", stopping: stopping === true, microphone: { rms: 0, levelAgeMs: 10, soundAgeMs: null, stale: false, muted: false }, system: { rms: 0.1 } };
+      Object.assign(answer.microphone, mic);
+      return HexMeeting.active(200, JSON.stringify(answer), 1700000000000 + seconds * 1000).microphoneSilent;
     }
     var meeting = HexMeeting.active(200, levels(0, 0.1), 1700000017900);
     expect("meeting id", meeting.id, "1700000000000-42");
@@ -64,8 +69,16 @@ QtObject {
     expect("meeting level is the louder track", meeting.level.toFixed(3), "0.857");
     expect("meeting level in silence", HexMeeting.active(200, levels(0, 0), 1700000000000).level, 0);
     expect("meeting level is capped", HexMeeting.active(200, levels(1, 0), 1700000000000).level, 1);
-    expect("working microphone", meeting.silent, false);
-    expect("silent microphone", HexMeeting.active(200, '{"id":"1700000000000-42","stopping":false,"microphone":{"rms":0,"warning":"digital_silence"},"system":{"rms":0.1}}', 0).silent, true);
+    expect("microphone silent from the start", micSilent(15, {}), true);
+    expect("microphone not silent for long enough", micSilent(14, {}), false);
+    expect("microphone gone silent later", micSilent(600, { soundAgeMs: 15000 }), true);
+    expect("microphone heard recently", micSilent(600, { soundAgeMs: 14000 }), false);
+    expect("quiet room is not a silent microphone", micSilent(600, { rms: 0.0002, soundAgeMs: 60000 }), false);
+    expect("microphone that stopped delivering", micSilent(600, { levelAgeMs: 15000, soundAgeMs: 60000, stale: true }), true);
+    expect("microphone that never delivered", micSilent(15, { levelAgeMs: null, stale: true }), true);
+    expect("hiccup in a quiet room", micSilent(600, { levelAgeMs: 400, soundAgeMs: 60000, stale: true }), false);
+    expect("microphone muted in Hex", micSilent(600, { muted: true }), false);
+    expect("no microphone warning while stopping", micSilent(600, {}, true), false);
     expect("no meeting recording", HexMeeting.active(404, '{"code":"not-recording"}', 0), null);
     expect("broken levels answer", HexMeeting.active(200, "{", 0), null);
     expect("listed meeting", HexMeeting.listed('{"meetings":[{"id":"a"},{"id":"b","title":"B"}]}', "b").title, "B");
