@@ -6,9 +6,11 @@
   # binds none. A host takes this or superwhisper, not both.
   flake.homeModules.hex = {
     lib,
+    osConfig,
     pkgs,
     ...
   }: let
+    # After an update, check that ./_hex-popup still hides the finished meeting.
     version = "3.9.0";
 
     # The runtime environment upstream's nix/package.nix wraps its build in:
@@ -89,6 +91,10 @@
         mainProgram = "hex";
       };
     };
+
+    hexPopup = pkgs.callPackage ./_hex-popup/package.nix {
+      hyprmasq = osConfig.programs.hyprmasq.package;
+    };
   in {
     imports = [inputs.hex.homeManagerModules.hex];
 
@@ -122,6 +128,15 @@
         "labs.meeting_api_status" = true;
         "meetings.show_recording_indicator" = false;
       };
+    };
+
+    # Hex has no setting for its finished-meeting popup, which the bar shows
+    # itself too, so a Hyprland plugin hides it.
+    wayland.windowManager.hyprland.extraLuaFiles."hex-popup" = {
+      content = ''
+        hl.plugin.load("${hexPopup}/lib/hex-popup.so")
+      '';
+      autoLoad = true;
     };
   };
 }
