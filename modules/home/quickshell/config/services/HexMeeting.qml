@@ -89,12 +89,13 @@ Singleton {
       return;
     if (meeting)
       root.title = meeting.title;
-    if (root.phase !== "transcribing")
+    if (root.live)
       return;
-    // Hex drops a meeting nobody spoke in.
     if (!meeting) {
       root.dismiss();
-    } else if (!meeting.in_progress) {
+    } else if (meeting.in_progress) {
+      root.phase = "transcribing";
+    } else {
       root.seconds = Math.floor(meeting.duration_ms / 1000);
       root.outcome = meeting.status;
       root.phase = "ready";
@@ -152,16 +153,20 @@ Singleton {
     onTriggered: root._poll()
   }
 
+  // A ready meeting can still change: Hex drops one nobody spoke in just after
+  // finishing it, completes an interrupted one when it next starts, and the
+  // user can delete it.
   Timer {
-    interval: 1000
-    running: root.phase === "transcribing"
+    interval: root.phase === "transcribing" ? 1000 : 10000
+    running: root.phase === "transcribing" || root.phase === "ready"
     repeat: true
     onTriggered: root.refresh()
   }
 
   Process {
     id: listProc
-    command: ["hex", "meetings", "list", "--since", "1d", "--json"]
+    // From the meeting's own start, so it is listed however old it is.
+    command: ["hex", "meetings", "list", "--since", parseInt(root.meetingId, 10), "--limit", "200", "--json"]
     stdout: StdioCollector {
       onStreamFinished: root._applyList(text)
     }
