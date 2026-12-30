@@ -116,6 +116,11 @@
         "labs.tech_words" = true;
         # Tells remote speakers apart in meeting transcripts.
         "labs.speaker_diarization" = true;
+        # The bar shows a recording meeting itself (MeetingRecorder.qml in the
+        # Quickshell bar) from the levels this lab adds to Hex's local API, in
+        # place of Hex's floating pill.
+        "labs.meeting_api_status" = true;
+        "meetings.show_recording_indicator" = false;
       };
     };
   };
